@@ -549,7 +549,7 @@ body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc
     </div>
   </section>
   <section class="card" id="setCard" aria-label="الإعدادات">
-    <label class="srow" id="recRow"><span>القارئ</span><select class="fld" id="reciter"><option value="ar.alafasy">مشاري راشد العفاسي</option><option value="ar.husary">محمود خليل الحصري</option><option value="ar.minshawi">محمد صديق المنشاوي</option></select></label>
+    <label class="srow" id="recRow"><span>القارئ</span><select class="fld" id="reciter"><option value="ar.husary">محمود خليل الحصري</option><option value="ar.minshawi">محمد صديق المنشاوي</option><option value="islam-sobhi">إسلام صبحي</option></select></label>
     <div class="srow"><span>حجم الخط</span><div class="seg sm"><button id="fMinusS" aria-label="تصغير الخط">أ-</button><button id="fPlusS" aria-label="تكبير الخط">أ+</button></div></div>
     <div class="srow"><span>الوضع الليلي</span><button class="ob" id="themeBtn2">تبديل</button></div>
   </section>
@@ -1014,20 +1014,50 @@ function initWebSpeech(){
 
 /* ---------- audio recitation ---------- */
 const audio=$('audio');let aIdx=0,aRepN=1,pRepN=1,aPlaying=false,brTry=0;
-const BR={'ar.alafasy':['128','64'],'ar.husary':['128','64'],'ar.minshawi':['128','64']};
-$('reciter').value=LS.get('rf_rec','ar.alafasy');$('reciter').onchange=()=>{LS.set('rf_rec',$('reciter').value);if(aPlaying)playAyah()};
+const BR={'ar.husary':['128','64'],'ar.minshawi':['128','64']};
+/* reciters that come as one file per surah plus ayah timings (mp3quran.net) */
+const SEG={'islam-sobhi':{base:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/',read:253,miss:[37,39,40,45,65]}};
+const TM={};let segEnd=0,segTk=0,segFb=false;
+const recOk=v=>BR[v]||SEG[v];
+{const r=LS.get('rf_rec','ar.husary');$('reciter').value=recOk(r)?r:'ar.husary';if(!recOk(r))LS.set('rf_rec','ar.husary')}
+$('reciter').onchange=()=>{LS.set('rf_rec',$('reciter').value);brTry=0;segFb=false;if(aPlaying)playAyah()};
 function hiAyah(){document.querySelectorAll('.hlt').forEach(e=>e.classList.remove('hlt'));bands();if(aPlaying){const es=document.querySelectorAll(`#frame [data-a="${ids[aIdx]}"]`);es.forEach(e=>e.classList.add('hlt'));
   const e0=es[0];if(e0){const r=e0.getBoundingClientRect(),lim=document.body.classList.contains('mv')?8:80;if(r.top<lim||r.bottom>innerHeight-lim)e0.scrollIntoView({block:'center',behavior:'smooth'})}}}
 function aUI(){$('icPlay').toggleAttribute('hidden',aPlaying);$('icPause').toggleAttribute('hidden',!aPlaying);document.body.classList.toggle('playing',aPlaying);$('aPlay').setAttribute('aria-label',aPlaying?'إيقاف التلاوة':'تشغيل التلاوة');$('aLbl').textContent=aPlaying?'إيقاف مؤقت':'تشغيل الصفحة';const A=ids.length?AY[ids[aIdx]]:null;$('aStat').textContent=A?`${Q[A.s-1][0]} · الآية ${ar(A.a)}`+(+$('pRep').value!==1?` · دورة ${ar(pRepN)}`:''):'—'}
+async function timing(R,s){const k=R.read+':'+s;if(TM[k])return TM[k];const c=LS.get('rf_tm_'+k,null);if(c)return TM[k]=c;
+  const r=await fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${R.read}`);if(!r.ok)throw 0;const j=await r.json();
+  const m={};j.forEach(x=>{m[x.ayah]=[x.start_time/1000,x.end_time/1000]});if(!m[1])throw 0;TM[k]=m;try{LS.set('rf_tm_'+k,m)}catch{}return m}
+function segStop(){clearInterval(segTk);segTk=0;segEnd=0}
+function fail(t){segStop();aPlaying=false;aUI();hiAyah();toast(t||'تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.','wn')}
 function playAyah(){if(!ids.length)return;if(IN_CLAUDE){toast('التلاوة الصوتية تعمل في النسخة المحمّلة على جهازك مع الإنترنت.','wn');return}
-  const ed=$('reciter').value,b=BR[ed][brTry]||'128';audio.src=`https://cdn.islamic.network/quran/audio/${b}/${ed}/${ids[aIdx]}.mp3`;
-  aPlaying=true;hiAyah();aUI();audio.play().catch(()=>{aPlaying=false;aUI();hiAyah();toast('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.','wn')})}
-function stopAudio(){if(!aPlaying)return;audio.pause();aPlaying=false;hiAyah();aUI()}
-audio.onerror=()=>{if(aPlaying&&brTry<1){brTry++;playAyah()}else if(aPlaying){aPlaying=false;aUI();hiAyah();toast('تعذّر تحميل التلاوة. تأكد من الاتصال بالإنترنت.','wn')}};
-audio.onended=()=>{const ar1=+$('aRep').value,pr=+$('pRep').value;brTry=0;
-  if(ar1===0||aRepN<ar1){aRepN++;audio.currentTime=0;audio.play().catch(()=>{});return}aRepN=1;
-  if(aIdx+1<ids.length){aIdx++;playAyah()}else if(pr===0||pRepN<pr){pRepN++;aIdx=0;playAyah()}else if(pr===1&&nav==='page'&&page<604){turn(1)}else{aPlaying=false;aUI();hiAyah();pRepN=1;toast('انتهت تلاوة الصفحة');showBars()}};
-$('aPlay').onclick=()=>{if(aPlaying){stopAudio();return}stopListening();aRepN=1;
+  segStop();let ed=$('reciter').value;const R=SEG[ed],A=AY[ids[aIdx]];
+  if(R&&!segFb&&!R.miss.includes(A.s)){aPlaying=true;hiAyah();aUI();playSeg(R,A);return}
+  if(R){if(R.miss.includes(A.s))toast(`سورة ${Q[A.s-1][0]} مو متوفرة بصوت ${$('reciter').selectedOptions[0].text}، راح تسمعها بصوت الحصري`);ed='ar.husary'}
+  const b=BR[ed][brTry]||'128',src=`https://cdn.islamic.network/quran/audio/${b}/${ed}/${ids[aIdx]}.mp3`;
+  if(audio.src!==src)audio.src=src;else audio.currentTime=0;
+  aPlaying=true;hiAyah();aUI();audio.play().catch(()=>fail())}
+async function playSeg(R,A){const g=ids[aIdx];let m;
+  try{m=await timing(R,A.s)}catch{if(aPlaying&&ids[aIdx]===g){segFb=true;toast('ما كدرت أجيب توقيت الآيات، راح تسمع الحصري هسه','wn');playAyah()}return}
+  if(!aPlaying||ids[aIdx]!==g)return;const t=m[A.a];if(!t){segFb=true;playAyah();return}
+  const src=R.base+String(A.s).padStart(3,'0')+'.mp3',st=A.a===1&&m[0]?m[0][0]:t[0];
+  if(audio.src!==src){audio.src=src;}
+  const go=()=>{try{if(Math.abs(audio.currentTime-st)>.35)audio.currentTime=st}catch{}};
+  if(audio.readyState>=1)go();else audio.addEventListener('loadedmetadata',go,{once:true});
+  segEnd=t[1];segTk=setInterval(()=>{if(aPlaying&&segEnd&&audio.currentTime>=segEnd-.04)segDone()},50);
+  audio.play().catch(()=>fail())}
+function segDone(){const ar1=+$('aRep').value,R=SEG[$('reciter').value],A=AY[ids[aIdx]],N=AY[ids[aIdx+1]];
+  if(ar1===0||aRepN<ar1||aIdx+1>=ids.length||!N||N.s!==A.s){segStop();audio.pause();advance();return}
+  // next ayah in the same surah file: keep the audio running, just move the highlight
+  aRepN=1;aIdx++;const m=TM[R.read+':'+A.s],t=m&&m[N.a];if(!t){segStop();audio.pause();aIdx--;advance();return}
+  segEnd=t[1];hiAyah();aUI()}
+function stopAudio(){if(!aPlaying)return;segStop();audio.pause();aPlaying=false;hiAyah();aUI()}
+audio.onerror=()=>{if(!aPlaying)return;if(segTk||SEG[$('reciter').value]&&!segFb){segStop();segFb=true;toast('ما كدرت أحمّل تلاوة القارئ، راح تسمع الحصري هسه','wn');playAyah();return}
+  if(brTry<1){brTry++;playAyah()}else fail('تعذّر تحميل التلاوة. تأكد من الاتصال بالإنترنت.')};
+function advance(){const ar1=+$('aRep').value,pr=+$('pRep').value;brTry=0;
+  if(ar1===0||aRepN<ar1){aRepN++;playAyah();return}aRepN=1;
+  if(aIdx+1<ids.length){aIdx++;playAyah()}else if(pr===0||pRepN<pr){pRepN++;aIdx=0;playAyah()}else if(pr===1&&nav==='page'&&page<604){turn(1)}else{segStop();aPlaying=false;aUI();hiAyah();pRepN=1;toast('انتهت تلاوة الصفحة');showBars()}}
+audio.onended=()=>{if(!aPlaying)return;segStop();advance()};
+$('aPlay').onclick=()=>{if(aPlaying){stopAudio();return}stopListening();aRepN=1;segFb=false;
   if(!IN_CLAUDE){const B=document.body.classList;if(!B.contains('mv')&&!B.contains('focus'))openMv()}
   playAyah()};
 $('aPrev').onclick=()=>{aIdx=Math.max(0,aIdx-1);aRepN=1;aPlaying?playAyah():aUI()};
