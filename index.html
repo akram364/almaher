@@ -353,6 +353,7 @@ body.mv .toasts{top:calc(64px + env(safe-area-inset-top))}
 @keyframes tn{from{opacity:.25;transform:translateX(-26px)}to{opacity:1;transform:none}}
 @keyframes tp{from{opacity:.25;transform:translateX(26px)}to{opacity:1;transform:none}}
 
+.pf .pn{min-width:3.2em;padding:.05em .9em;line-height:1.5;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 28%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M12 2H68L78 14L68 26H12L2 14Z%22 fill=%22none%22 stroke=%22%23C59B27%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M15 5H65L72 14L65 23H15L8 14Z%22 fill=%22none%22 stroke=%22%23C59B27%22 stroke-opacity=%22.55%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
 /* recitation full screen: page edge to edge, slim dock with small buttons */
 body.focus{background:var(--page)}
 body.focus .wrap{max-width:none;padding:0 0 var(--dockh,56px);gap:0}
@@ -598,8 +599,7 @@ function build(){
   clearTimeout(advT);advT=0;if(keepStream){keepStream=false}else{$('vban').hidden=true;fin='';par='';base='';tOff=0}W=[];prevOk=new Set();hints=new Set();known=new Set();forgot=new Set();rev=new Set();$('typed').value='';aIdx=0;
   const g0=ids[0],gN=ids[ids.length-1],sNames=[...new Set(ids.map(g=>AY[g].s))].map(s=>'سورة '+Q[s-1][0]).join(' · ');
   let h=`<div class="ph"><span>${esc(sNames)}</span><span>${nav==='page'?'صفحة '+ar(page):'الآيات '+ar(AY[g0].a)+'–'+ar(AY[gN].a)}</span><span>الجزء ${ar(juzOf(g0))}</span></div>`;
-  if(nav==='page'&&mode==='test'){h+=flowHTML(w0,w1)+`<div class="pf"><span class="pn">${ar(page)}</span></div>`}
-  else if(nav==='page'){
+  if(nav==='page'){
     const L=H.ls,l0=lb(L,w0),l1=lb(L,w1);h+=`<div class="lines${page<=2?' ctr':''}" id="lines">`;
     for(let li=l0;li<l1;li++){const x=L[li],y=Math.min(li+1<L.length?L[li+1]:H.w.length,w1);
       const s=H.ss.indexOf(x);if(s>=0){h+=SH(s);if(s!==0&&s!==8)h+=BAS}
@@ -698,7 +698,7 @@ function paint(){
   const done=c(1)+c(4);$('cWords').textContent=`${ar(done)} / ${ar(N)} كلمة`;$('cPct').textContent=ar(Math.round(f*100))+'٪';$('pBar').style.width=(f*100).toFixed(1)+'%';
   $('sLeft').textContent=p<N?'باقي '+ar(N-p)+' كلمة':'أكملت ✓';
   const hd=(par||fin).trim();$('heard').classList.toggle('ph',!hd);$('heard').textContent=hd?hd.split(/\s+/).slice(-14).join(' '):(listening?'…':'اضغط «ابدأ التسميع الصوتي» واقرأ الصفحة من حفظك بصوت واضح…');
-  const cur=els[p];if(cur&&(listening||eng==='type')){const r=cur.getBoundingClientRect();if(r.bottom>innerHeight-150||r.top<130)cur.scrollIntoView({block:'center',behavior:'smooth'})}
+  const cur=els[p];if(cur&&(listening||eng==='type')){const r=cur.getBoundingClientRect(),foc=document.body.classList.contains('focus'),lo=foc?innerHeight-$('testDock').offsetHeight-6:innerHeight-150,hi=foc?0:130;if(r.bottom>lo||r.top<hi)cur.scrollIntoView({block:'center',behavior:'smooth'})}
   if(p>=N&&N&&!advT&&!moving)advT=setTimeout(()=>{advT=0;if(mode==='test'&&align()>=N&&$('dlg').hidden){if($('auto').checked&&nav==='page'&&page<604)advance();else finish()}},700)}
 function score(){const N=W.length,p=align();for(let i=p;i<N;i++)if(!st[i])st[i]=5;const good=st.filter(x=>x===1).length;return N?Math.round(good/N*100):0}
 const VERD=sc=>sc===100?['g1','ما شاء الله، حفظ متقن']:sc>=90?['g1','أحسنت، حفظ قوي']:sc>=70?['g2','جيد، راجع المواضع المؤشّرة']:['g3','يحتاج إلى مراجعة'];
