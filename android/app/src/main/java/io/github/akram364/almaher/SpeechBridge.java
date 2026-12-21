@@ -11,12 +11,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -25,10 +28,12 @@ import java.util.Locale;
  * passes the text to the page through the same calls the web app already expects:
  * nativeState(), nativeSpeech(), nativeLevel() and nativeReady().
  *
- * On Android 13+ one long "segmented" session is asked for, so the recogniser keeps listening
- * through pauses. Where the phone's recogniser doesn't offer that, it stops after each pause and
- * is restarted until the user presses stop; the text of every round is joined into one running
- * transcript. The recogniser's start/stop beeps are muted while listening, and updates to the
+ * Speed: when the phone has Arabic for offline speech recognition installed, the on-device
+ * recogniser is used (Android 13+), or the online one is asked to prefer it; this answers much
+ * faster than going over the internet. Words are sent to the page from the partial results as
+ * they are heard, not only at the end of a sentence. The recogniser stops after each pause and is
+ * restarted at once until the user presses stop; the text of every round is joined into one
+ * running transcript. The recogniser's start/stop beeps are muted while listening, and updates to the
  * page are throttled so the page stays smooth.
  * All methods run on the main thread.
  */
@@ -39,7 +44,7 @@ final class SpeechBridge implements RecognitionListener {
     static final int PERMISSION_REQUEST = 41;
     private static final String LANG = "ar-SA";
     private static final int MAX_ERRORS = 4;
-    private static final long EMIT_EVERY_MS = 120;
+    private static final long EMIT_EVERY_MS = 60;
     private static final long LEVEL_EVERY_MS = 160;
     /** Sounds muted while listening: the recogniser's beeps play on one of these, depending on the phone. */
     private static final int[] BEEP_STREAMS = {
@@ -58,8 +63,10 @@ final class SpeechBridge implements RecognitionListener {
     private String partial = "";
     private int errors;
     private long lastLevel;
-    private boolean segmented = Build.VERSION.SDK_INT >= 33;
-    private boolean everReady;
+    private boolean useOnDevice;       // Arabic is installed for the on-device recogniser
+    private boolean checkedOnDevice;
+    private boolean preferOffline = true;
+    private boolean roundHeard;        // this listening round produced any text
     private long lastEmit;
     private boolean emitPending;
     private String lastEmitted = "";
@@ -103,14 +110,90 @@ final class SpeechBridge implements RecognitionListener {
             activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST);
             return;
         }
-        begin();
+        prepareThenBegin();
     }
 
     void onPermissionResult(boolean granted) {
         if (!startAfterPermission) return;
         startAfterPermission = false;
-        if (granted) begin();
+        if (granted) prepareThenBegin();
         else state("denied", null);
+    }
+
+    /** The first time: find out whether the fast on-device recogniser has Arabic installed. */
+    private void prepareThenBegin() {
+        if (checkedOnDevice || Build.VERSION.SDK_INT < 33
+                || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
+            checkedOnDevice = true;
+            begin();
+            return;
+        }
+        checkedOnDevice = true;
+        final boolean[] done = {false};
+        final SpeechRecognizer probe;
+        try {
+            probe = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
+        } catch (Exception e) {
+            begin();
+            return;
+        }
+        final Runnable go = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            try {
+                probe.destroy();
+            } catch (Exception ignored) {
+            }
+            begin();
+        };
+        handler.postDelayed(go, 1500);
+        try {
+            probe.checkRecognitionSupport(recognizerIntent(), activity.getMainExecutor(), new RecognitionSupportCallback() {
+                @Override
+                public void onSupportResult(RecognitionSupport support) {
+                    useOnDevice = hasArabic(support.getInstalledOnDeviceLanguages());
+                    handler.removeCallbacks(go);
+                    go.run();
+                }
+
+                @Override
+                public void onError(int error) {
+                    handler.removeCallbacks(go);
+                    go.run();
+                }
+            });
+        } catch (Exception e) {
+            handler.removeCallbacks(go);
+            go.run();
+        }
+    }
+
+    private static boolean hasArabic(List<String> langs) {
+        if (langs == null) return false;
+        for (String l : langs) {
+            if (l != null && l.toLowerCase(Locale.ROOT).startsWith("ar")) return true;
+        }
+        return false;
+    }
+
+    /** Leave the fast path (on-device / offline) for the usual online recogniser and try again. */
+    private boolean dropFastPath() {
+        if (useOnDevice) {
+            useOnDevice = false;
+        } else if (preferOffline) {
+            preferOffline = false;
+        } else {
+            return false;
+        }
+        if (recognizer != null) {
+            try {
+                recognizer.destroy();
+            } catch (Exception ignored) {
+            }
+            recognizer = null;
+        }
+        handler.postDelayed(this::listen, 30);
+        return true;
     }
 
     void stop() {
@@ -168,9 +251,20 @@ final class SpeechBridge implements RecognitionListener {
     private void listen() {
         if (!active) return;
         if (recognizer == null) {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(activity);
+            recognizer = useOnDevice && Build.VERSION.SDK_INT >= 33
+                    ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+                    : SpeechRecognizer.createSpeechRecognizer(activity);
             recognizer.setRecognitionListener(this);
         }
+        roundHeard = false;
+        try {
+            recognizer.startListening(recognizerIntent());
+        } catch (Exception e) {
+            if (!dropFastPath()) retryOrFail(R.string.speech_failed);
+        }
+    }
+
+    private Intent recognizerIntent() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANG);
@@ -182,18 +276,10 @@ final class SpeechBridge implements RecognitionListener {
         // Ask for longer pauses before a round ends (not every phone honours these).
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
-        if (segmented) {
-            // One long session that keeps listening through pauses (ends on stop, or after 10 minutes).
-            i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS);
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 600000L);
-        } else {
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
-        }
-        try {
-            recognizer.startListening(i);
-        } catch (Exception e) {
-            retryOrFail(R.string.speech_failed);
-        }
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        // Use the phone's offline Arabic model when it is installed: much quicker than the internet.
+        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, useOnDevice || preferOffline);
+        return i;
     }
 
     private void finishStop() {
@@ -301,7 +387,6 @@ final class SpeechBridge implements RecognitionListener {
 
     @Override
     public void onReadyForSpeech(Bundle params) {
-        everReady = true;
         if (active && !announced) {
             announced = true;
             state("listening", null);
@@ -339,13 +424,6 @@ final class SpeechBridge implements RecognitionListener {
             return;
         }
         if (!active) return;
-        if (segmented && !everReady && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-            // This phone's recogniser didn't take the long-session request: use the classic restart loop.
-            segmented = false;
-            cancelRecognizer();
-            handler.postDelayed(this::listen, 30);
-            return;
-        }
         switch (error) {
             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
                 active = false;
@@ -361,12 +439,16 @@ final class SpeechBridge implements RecognitionListener {
                 return;
             case 12: // ERROR_LANGUAGE_NOT_SUPPORTED (Android 12+)
             case 13: // ERROR_LANGUAGE_UNAVAILABLE (Android 12+)
+                commitPartial();
+                if (dropFastPath()) return;
                 active = false;
                 cancelRecognizer();
                 state("error", activity.getString(R.string.arabic_unavailable));
                 return;
             default:
                 commitPartial();
+                // The offline / on-device path failed before hearing anything: go online instead.
+                if (!roundHeard && errors == 0 && dropFastPath()) return;
                 retryOrFail(R.string.speech_failed);
         }
     }
@@ -389,33 +471,12 @@ final class SpeechBridge implements RecognitionListener {
     public void onPartialResults(Bundle partialResults) {
         String text = best(partialResults);
         if (text.isEmpty()) return;
+        roundHeard = true;
         partial = text;
         emit(false);
     }
 
     @Override
     public void onEvent(int eventType, Bundle params) {
-    }
-
-    /** Android 13+: one piece of a long session; the session keeps listening. */
-    @Override
-    public void onSegmentResults(Bundle segmentResults) {
-        String text = best(segmentResults);
-        partial = "";
-        if (!text.isEmpty()) finals = join(finals, text);
-        errors = 0;
-        emit(true);
-    }
-
-    /** Android 13+: the long session ended (after stop, or after its time limit). */
-    @Override
-    public void onEndOfSegmentedSession() {
-        commitPartial();
-        emit(true);
-        if (stopping) {
-            finishStop();
-        } else if (active) {
-            handler.postDelayed(this::listen, 30);
-        }
     }
 }
