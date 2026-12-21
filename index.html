@@ -795,8 +795,9 @@ function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.cont
   L.style.fontSize=f.toFixed(2)+'px';
   if(foc||mv){if($('frame').classList.contains('opn'))L.style.setProperty('--flh','1.75');
     else{const n=L.querySelectorAll('.ln,.sh,.bas').length,hav=L.clientHeight;let fl=hav/(n*f);
-      if(fl<1.3){f=hav/(n*1.3);L.style.fontSize=f.toFixed(2)+'px';fl=1.3}L.style.setProperty('--flh',fl.toFixed(3));
-      for(let k=0;k<3&&L.scrollHeight>hav+1;k++){const q=hav/L.scrollHeight;f*=q;fl=Math.max(1.3,fl*Math.sqrt(q));L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',fl.toFixed(3))}
+      const fm=L.classList.contains('qg')?.78:1.3;
+      if(fl<fm){f=hav/(n*fm);L.style.fontSize=f.toFixed(2)+'px';fl=fm}L.style.setProperty('--flh',fl.toFixed(3));
+      for(let k=0;k<3&&L.scrollHeight>hav+1;k++){const q=hav/L.scrollHeight;f*=q;fl=Math.max(fm,fl*Math.sqrt(q));L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',fl.toFixed(3))}
       if(qs<.999){f*=qs;L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',Math.min(3.2,hav/(n*f)).toFixed(3))}}}
   bands()}
 let selA=0;
