@@ -84,10 +84,6 @@ final class SpeechBridge implements RecognitionListener {
         this.audio = (AudioManager) activity.getSystemService(Activity.AUDIO_SERVICE);
     }
 
-    boolean busy() {
-        return active || stopping;
-    }
-
     boolean available() {
         return SpeechRecognizer.isRecognitionAvailable(activity);
     }

@@ -46,12 +46,3 @@ Settings ← Secrets and variables ← Actions ← New repository secret.
 - `HostPolicy.java` — المواقع المسموح للتطبيق يحمّل منها (الخطوط، صفحات المصحف، التفسير، القرّاء).
   إذا ضفت للموقع مصدر صوت جديد من موقع ثاني، ضيف اسمه هنا وابنِ نسخة جديدة.
 - مهمة Gradle اسمها `syncWeb` تنزّل آخر نسخة من ملفات الموقع (فرع `main-4dudjs`) قبل كل بناء.
-
-## التسميع بنموذج التلاوة (بلا إنترنت)
-
-التطبيق يستعمل نموذج تلاوة مفتوح
-([tarteel-ai/whisper-base-ar-quran](https://huggingface.co/tarteel-ai/whisper-base-ar-quran)، رخصة Apache-2.0)
-يشتغل على الهاتف نفسه عن طريق [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (رخصة MIT).
-النموذج (حوالي 57 ميغا) ينزل مرة وحدة أول ما تستعمل التسميع، من إصدار `quran-model-v1` بهذا الريبو،
-ويتأكد التطبيق من بصمته (SHA-256) قبل استعماله. ملف `.github/workflows/quran-model.yml` هو اللي يحوّله.
-ضغطة طويلة على زر المايك تبدّل بين نموذج التلاوة و Google.

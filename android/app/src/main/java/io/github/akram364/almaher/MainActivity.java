@@ -57,9 +57,7 @@ public class MainActivity extends Activity {
             + "e.target.closest('button,[role=button],a,label,select,summary,.mk');if(t)send({cmd:'haptic'})},true);"
             + "var m=document.querySelector('meta[name=theme-color]'),last='';"
             + "var push=function(){var c=m&&m.content;if(c&&c!==last){last=c;send({cmd:'theme',color:c})}};"
-            + "if(m){push();new MutationObserver(push).observe(m,{attributes:true})}"
-            + "['mic','fab'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('contextmenu',"
-            + "function(e){e.preventDefault();send({cmd:'engine'})})})})();";
+            + "if(m){push();new MutationObserver(push).observe(m,{attributes:true})}})();";
 
     /** Back button, step 1: let the page close an open dialog or the reading view (as Esc does). */
     private static final String BACK_SCRIPT =
@@ -70,7 +68,7 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private WebView web;
     private WebViewAssetLoader assets;
-    private Tasmee speech;
+    private SpeechBridge speech;
     private boolean contentReady;
     private boolean triedOffline;
     private boolean clearHistoryOnLoad;
@@ -97,7 +95,7 @@ public class MainActivity extends Activity {
                 .setDomain(HostPolicy.ASSET_HOST)
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
-        speech = new Tasmee(this, this::runJs);
+        speech = new SpeechBridge(this, this::runJs);
 
         configureWebView();
         installBridges();
@@ -189,10 +187,7 @@ public class MainActivity extends Activity {
         try {
             JSONObject o = new JSONObject(data);
             String cmd = o.optString("cmd");
-            if ("engine".equals(cmd)) {
-                web.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                speech.chooseEngine();
-            } else if ("haptic".equals(cmd)) {
+            if ("haptic".equals(cmd)) {
                 web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             } else if ("theme".equals(cmd)) {
                 setBarColor(Color.parseColor(o.optString("color").trim()));
