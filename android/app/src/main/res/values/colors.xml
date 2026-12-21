@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same colours as the web app's opening screen and header. -->
+    <color name="splash">#0F3A2E</color>
+    <color name="brand">#123E33</color>
+    <color name="icon_bg">#123E33</color>
+</resources>

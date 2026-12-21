@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build debug APK",
+      "type": "shell",
+      "command": "./gradlew assembleDebug",
+      "windows": { "command": ".\\gradlew.bat assembleDebug" },
+      "options": { "cwd": "${workspaceFolder}/android" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Install on connected phone",
+      "type": "shell",
+      "command": "./gradlew installDebug",
+      "windows": { "command": ".\\gradlew.bat installDebug" },
+      "options": { "cwd": "${workspaceFolder}/android" },
+      "problemMatcher": []
+    }
+  ]
+}

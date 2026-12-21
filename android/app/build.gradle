@@ -1,0 +1,104 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: the key lives in keystore/almaher-release.p12 (encrypted with a
+// password that is only kept as the GitHub secret ALMAHER_KEY_PASSWORD).
+// Without the password (e.g. a local build in Android Studio) the release build is left
+// unsigned; use the debug build to try the app on a phone.
+def releaseKey = rootProject.file('keystore/almaher-release.p12')
+def releasePassword = System.getenv('ALMAHER_KEY_PASSWORD')
+def canSignRelease = releaseKey.exists() && releasePassword
+
+android {
+    namespace 'io.github.akram364.almaher'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.akram364.almaher'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('ALMAHER_VERSION_CODE') ?: '1') as int)
+        versionName System.getenv('ALMAHER_VERSION_NAME') ?: '1.0'
+        resourceConfigurations += ['ar', 'en']
+    }
+
+    signingConfigs {
+        release {
+            if (canSignRelease) {
+                storeFile releaseKey
+                storePassword releasePassword
+                storeType 'pkcs12'
+                keyAlias 'almaher'
+                keyPassword releasePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (canSignRelease) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// A copy of the web app is bundled inside the APK so it can open even the very first time
+// without internet. The live site is still loaded when online, so web updates arrive
+// without a new APK. This task downloads the latest web files before each build.
+def webDir = file('src/main/assets/www')
+def webBranch = System.getenv('ALMAHER_WEB_BRANCH') ?: 'main-4dudjs'
+def webFiles = ['index.html', 'h.json', 'hafs.ttf', 'qcf.json', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png']
+
+tasks.register('syncWeb') {
+    description = 'Downloads the latest web app files into the APK assets.'
+    outputs.upToDateWhen { false }
+    doLast {
+        webDir.mkdirs()
+        webFiles.each { name ->
+            def target = new File(webDir, name)
+            def tmp = new File(webDir, name + '.part')
+            try {
+                new URL("https://raw.githubusercontent.com/akram364/almaher/${webBranch}/${name}").withInputStream { input ->
+                    tmp.withOutputStream { it << input }
+                }
+                target.delete()
+                tmp.renameTo(target)
+            } catch (Exception e) {
+                tmp.delete()
+                if (!target.exists()) {
+                    throw new GradleException("Could not download ${name} for the offline copy (no internet?): ${e.message}")
+                }
+                logger.warn("Kept the existing ${name}; download failed: ${e.message}")
+            }
+        }
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn 'syncWeb' }

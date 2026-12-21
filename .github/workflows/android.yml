@@ -1,0 +1,87 @@
+name: Android APK
+
+on:
+  push:
+    branches: [claude/project-thread-7mssyn]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ALMAHER_KEY_PASSWORD: ${{ secrets.ALMAHER_KEY_PASSWORD }}
+      ALMAHER_VERSION_CODE: ${{ github.run_number }}
+      ALMAHER_VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The release key is made once, on the first build that has the password secret,
+      # and saved to the repository encrypted with that password. Every later build signs
+      # with the same key, so a new APK installs over the old one and keeps your progress.
+      - name: Create the release signing key (first time only)
+        if: env.ALMAHER_KEY_PASSWORD != ''
+        run: |
+          if [ ! -f android/keystore/almaher-release.p12 ]; then
+            mkdir -p android/keystore
+            keytool -genkeypair -noprompt -storetype PKCS12 \
+              -keystore android/keystore/almaher-release.p12 -alias almaher \
+              -keyalg RSA -keysize 4096 -validity 36500 \
+              -storepass:env ALMAHER_KEY_PASSWORD -keypass:env ALMAHER_KEY_PASSWORD \
+              -dname "CN=Almaher, O=Almaher"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add android/keystore/almaher-release.p12
+            git commit -m "Add the app's release signing key (encrypted with the ALMAHER_KEY_PASSWORD secret)"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/almaher-debug.apk
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk out/almaher.apk
+            "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/almaher.apk
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: almaher-apk
+          path: out/*.apk
+
+      - name: Publish the APK as a GitHub release
+        if: env.ALMAHER_KEY_PASSWORD != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v$ALMAHER_VERSION_NAME" out/almaher.apk \
+            --target "$GITHUB_SHA" --latest \
+            --title "الماهر $ALMAHER_VERSION_NAME (أندرويد)" \
+            --notes "نزّل الملف almaher.apk من الأسفل على هاتفك وافتحه للتنصيب. إذا كان عندك إصدار سابق، يتحدث فوقه وتبقى محفوظاتك."
+
+      - name: Note when the password secret is missing
+        if: env.ALMAHER_KEY_PASSWORD == ''
+        run: echo "::notice::No ALMAHER_KEY_PASSWORD secret yet, so no signed release was published. A test (debug) APK is in this run's artifacts."

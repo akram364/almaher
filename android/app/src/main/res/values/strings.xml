@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الماهر</string>
+    <string name="press_back_again">اضغط رجوع مرة ثانية للخروج</string>
+    <string name="no_recognizer">ما لقينا خدمة التعرّف على الكلام بجهازك. ثبّت تطبيق Google أو اكتب من حفظك</string>
+    <string name="arabic_unavailable">التعرّف على العربية غير متوفر بجهازك. فعّله من إعدادات الكتابة الصوتية أو اكتب من حفظك</string>
+    <string name="speech_failed">ما كدرنا نشغّل التعرّف على التلاوة. تأكد من الإنترنت</string>
+    <string name="cannot_open">ما يوجد تطبيق يفتح هذا الرابط</string>
+</resources>
