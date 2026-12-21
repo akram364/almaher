@@ -1,0 +1,117 @@
+name: Quran speech model
+
+# Converts the open Quran recitation model (tarteel-ai/whisper-base-ar-quran, Apache-2.0)
+# to the whisper.cpp format the app runs on the phone, tries it on two recited ayat,
+# and publishes the files as the release "quran-model-v1", from where the app downloads
+# it the first time voice tasmee uses it.
+
+on:
+  push:
+    branches: [claude/project-thread-7mssyn]
+    paths: ['.github/workflows/quran-model.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  HF_MODEL: tarteel-ai/whisper-base-ar-quran
+  WHISPER_CPP_TAG: v1.7.4
+  RELEASE_TAG: quran-model-v1
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Tools
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers huggingface_hub numpy
+          git clone --quiet --depth 1 --branch "$WHISPER_CPP_TAG" https://github.com/ggml-org/whisper.cpp
+          git clone --quiet --depth 1 https://github.com/openai/whisper openai-whisper
+          sudo apt-get -qq install -y ffmpeg > /dev/null
+
+      - name: Download the model and check its licence
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import snapshot_download, model_info
+          info = model_info(os.environ["HF_MODEL"])
+          lic = (info.card_data or {}).get("license")
+          print("licence:", lic)
+          assert lic == "apache-2.0", f"unexpected licence {lic}"
+          open("LICENCE_OF_MODEL", "w").write(lic)
+          snapshot_download(os.environ["HF_MODEL"], local_dir="hf",
+                            allow_patterns=["*.json", "*.bin", "*.safetensors", "*.txt", "README.md"])
+          PY
+          ls -la hf
+
+      - name: Convert to whisper.cpp format
+        run: |
+          python - <<'PY'
+          # The converter reads pytorch_model.bin; write it from safetensors if needed.
+          import os, torch
+          from transformers import WhisperForConditionalGeneration
+          if not os.path.exists("hf/pytorch_model.bin"):
+              m = WhisperForConditionalGeneration.from_pretrained("hf")
+              torch.save(m.state_dict(), "hf/pytorch_model.bin")
+          PY
+          mkdir -p out
+          python whisper.cpp/models/convert-h5-to-ggml.py hf openai-whisper out
+          ls -la out
+
+      - name: Build whisper.cpp tools
+        run: |
+          cmake -S whisper.cpp -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null
+          cmake --build build -j 4 > /dev/null
+          ls build/bin
+
+      - name: Quantize
+        run: |
+          Q=$(ls build/bin | grep -E '^(whisper-)?quantize$' | head -1)
+          ./build/bin/$Q out/ggml-model.bin quran-base-q5_1.bin q5_1
+          ./build/bin/$Q out/ggml-model.bin quran-base-q8_0.bin q8_0
+          ls -la *.bin
+
+      - name: Try it on recited ayat
+        run: |
+          CLI=$(ls build/bin | grep -E '^(whisper-cli|main)$' | head -1)
+          : > test.txt
+          for a in 001002 112001; do
+            curl -sfL -o "$a.mp3" "https://everyayah.com/data/Alafasy_128kbps/$a.mp3"
+            ffmpeg -loglevel error -y -i "$a.mp3" -ar 16000 -ac 1 -c:a pcm_s16le "$a.wav"
+            for m in quran-base-q5_1.bin quran-base-q8_0.bin; do
+              t0=$(date +%s.%N)
+              txt=$(./build/bin/$CLI -m "$m" -f "$a.wav" -l ar -nt -np -t 4 2>/dev/null | tr -s ' \n' ' ')
+              t1=$(date +%s.%N)
+              printf '%s %s (%.1fs): %s\n' "$a" "$m" "$(echo "$t1 - $t0" | bc)" "$txt" | tee -a test.txt
+            done
+          done
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum quran-base-*.bin | tee SHA256SUMS
+          {
+            echo "نموذج التعرّف على التلاوة لتطبيق الماهر، محوّل لصيغة whisper.cpp."
+            echo
+            echo "Source model: https://huggingface.co/$HF_MODEL (licence: $(cat LICENCE_OF_MODEL)), fine-tuned from openai/whisper-base."
+            echo "Converted with whisper.cpp $WHISPER_CPP_TAG."
+            echo
+            echo '```'
+            ls -l quran-base-*.bin
+            cat SHA256SUMS
+            echo
+            cat test.txt
+            echo '```'
+          } > notes.md
+          gh release delete "$RELEASE_TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$RELEASE_TAG" quran-base-q5_1.bin quran-base-q8_0.bin SHA256SUMS \
+            --target "$GITHUB_SHA" --latest=false --prerelease \
+            --title "نموذج التلاوة للماهر (v1)" --notes-file notes.md
