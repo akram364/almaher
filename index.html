@@ -298,12 +298,12 @@ body.focus .lines{line-height:var(--flh,2.05)}
 #frame.tm .flow{font-size:calc(clamp(28px,7.4vw,42px)*var(--qs));line-height:2.25;text-align:justify;text-align-last:right}
 #frame.tm .flowwrap .sh{font-size:calc(clamp(24px,6vw,32px)*var(--qs))}
 #frame.tm .w{transition:color .5s ease,background-color .5s ease,border-color .5s ease}
-#frame.tm .w.h{color:transparent;background:none;border-bottom:2px solid rgba(197,155,39,.75);border-radius:0}
+#frame.tm .w.h{color:transparent;background:none;border-bottom:2px solid transparent;border-radius:0}
 #frame.tm .w.ok{background:none;color:var(--qtx)}
 #frame.tm .w.hn{background:none;color:var(--goldt)}
 #frame.tm .w.fx{background:none;color:var(--warn)}
-#frame.tm .w.cur{outline:0;border-bottom-color:var(--em);border-bottom-width:3px;box-shadow:none;border-radius:0}
-:root.dark #frame.tm .w.cur{border-bottom-color:#6EE7B7}
+#frame.tm .w.cur{outline:0;border-bottom-color:transparent;box-shadow:none;border-radius:0}
+:root.dark #frame.tm .w.cur{border-bottom-color:transparent}
 #frame.tm .w.pop{animation:fi .55s ease-out}
 @keyframes fi{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
 body.focus .fzb{display:inline-flex}
@@ -1084,17 +1084,17 @@ async function playSeg(R,A){const g=ids[aIdx];let m;
   segEnd=t[1];segTk=setInterval(()=>{if(aPlaying&&segEnd&&audio.currentTime>=segEnd-.04)segDone()},50);
   audio.play().catch(()=>fail())}
 function segDone(){const ar1=+$('aRep').value,R=SEG[$('reciter').value],A=AY[ids[aIdx]],N=AY[ids[aIdx+1]];
-  if(ar1===0||aRepN<ar1||aIdx+1>=ids.length||!N||N.s!==A.s){segStop();audio.pause();advance();return}
+  if(ar1===0||aRepN<ar1||aIdx+1>=ids.length||!N||N.s!==A.s){segStop();audio.pause();aAdvance();return}
   // next ayah in the same surah file: keep the audio running, just move the highlight
-  aRepN=1;aIdx++;const m=TM[R.read+':'+A.s],t=m&&m[N.a];if(!t){segStop();audio.pause();aIdx--;advance();return}
+  aRepN=1;aIdx++;const m=TM[R.read+':'+A.s],t=m&&m[N.a];if(!t){segStop();audio.pause();aIdx--;aAdvance();return}
   segEnd=t[1];hiAyah();aUI()}
 function stopAudio(){if(!aPlaying)return;segStop();audio.pause();aPlaying=false;hiAyah();aUI()}
 audio.onerror=()=>{if(!aPlaying)return;if(segTk||SEG[$('reciter').value]&&!segFb){segStop();segFb=true;toast('ما كدرت أحمّل تلاوة القارئ، راح تسمع الحصري هسه','wn');playAyah();return}
   if(brTry<1){brTry++;playAyah()}else fail('تعذّر تحميل التلاوة. تأكد من الاتصال بالإنترنت.')};
-function advance(){const ar1=+$('aRep').value,pr=+$('pRep').value;brTry=0;
+function aAdvance(){const ar1=+$('aRep').value,pr=+$('pRep').value;brTry=0;
   if(ar1===0||aRepN<ar1){aRepN++;playAyah();return}aRepN=1;
   if(aIdx+1<ids.length){aIdx++;playAyah()}else if(pr===0||pRepN<pr){pRepN++;aIdx=0;playAyah()}else if(pr===1&&nav==='page'&&page<604){turn(1)}else{segStop();aPlaying=false;aUI();hiAyah();pRepN=1;toast('انتهت تلاوة الصفحة');showBars()}}
-audio.onended=()=>{if(!aPlaying)return;segStop();advance()};
+audio.onended=()=>{if(!aPlaying)return;segStop();aAdvance()};
 $('aPlay').onclick=()=>{if(aPlaying){stopAudio();return}stopListening();aRepN=1;segFb=false;
   if(!IN_CLAUDE){const B=document.body.classList;if(!B.contains('mv')&&!B.contains('focus'))openMv()}
   playAyah()};
