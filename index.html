@@ -723,6 +723,7 @@ body.pg-pick:not(.mv):not(.playing) #bar{display:none}
 <div class="sheetbg tfbg" id="tfBg" hidden></div><section class="tfs" id="tfs" hidden role="dialog" aria-modal="true" aria-labelledby="tfT"><div class="shh"><b id="tfT">التفسير</b><button class="shx" id="tfX" aria-label="إغلاق">×</button></div><div class="tfa" id="tfA"></div><div class="tfb" id="tfB"></div><div class="tfsrc">التفسير الميسر · مجمع الملك فهد لطباعة المصحف الشريف</div></section>
 
 
+<script src="recite.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -980,7 +981,7 @@ function paint(){
   $('sOk').textContent=ar(c(1)+c(4));$('sMs').textContent=ar(c(2));$('sHn').textContent=ar(c(3));$('sEr').textContent=ar(er.reduce((a,b)=>a+b,0));
   const done=c(1)+c(4);$('cWords').textContent=`${ar(done)} / ${ar(N)} كلمة`;$('cPct').textContent=ar(Math.round(f*100))+'٪';$('pBar').style.width=(f*100).toFixed(1)+'%';
   $('sLeft').textContent=p<N?'باقي '+ar(N-p)+' كلمة':'أكملت ✓';
-  const hd=(par||fin).trim();$('heard').classList.toggle('ph',!hd);$('heard').textContent=hd?hd.split(/\s+/).slice(-14).join(' '):(listening?'…':'اضغط «ابدأ التسميع الصوتي» واقرأ الصفحة من حفظك بصوت واضح…');
+  const hd=(par||fin).trim();$('heard').classList.toggle('ph',!hd);$('heard').textContent=hd?hd.split(/\s+/).slice(-14).join(' ').replace(/ءءء/g,'؟'):(listening?'…':'اضغط «ابدأ التسميع الصوتي» واقرأ الصفحة من حفظك بصوت واضح…');
   const cur=els[p];if(cur&&(listening||eng==='type')){const r=cur.getBoundingClientRect(),foc=document.body.classList.contains('focus'),lo=foc?innerHeight-$('testDock').offsetHeight-6:innerHeight-150,hi=foc?0:130;if(r.bottom>lo||r.top<hi)cur.scrollIntoView({block:'center',behavior:'smooth'})}
   if(document.body.classList.contains('focus'))bands();
   if(p>=N&&N&&!advT&&!moving)advT=setTimeout(()=>{advT=0;if(mode==='test'&&align()>=N&&$('dlg').hidden){if($('auto').checked&&nav==='page'&&page<604)advance();else finish()}},700)}
@@ -1080,25 +1081,26 @@ function finish(){
 
 /* ---------- speech: Claude dictation · Web Speech · typing ---------- */
 let voiceEng=null;
-const BADGE={native:['ok','نموذج ترتيل القرآني · يعمل بدون إنترنت ✓'],nativeLoad:['ld','جارٍ تجهيز نموذج ترتيل…'],web:['wn','محرك المتصفح (يحتاج إنترنت)'],dict:['ok','التعرّف على الكلام من Claude'],type:['wn','الكتابة من الحفظ · عرفتها ونسيتها']};
+const BADGE={native:['ok','نموذج ترتيل القرآني · يعمل بدون إنترنت ✓'],nativeLoad:['ld','جارٍ تجهيز نموذج ترتيل…'],web:['wn','محرك المتصفح (يحتاج إنترنت)'],dict:['ok','التعرّف على الكلام من Claude'],type:['wn','الكتابة من الحفظ · عرفتها ونسيتها'],model:['ok','نموذج الماهر · لحظي وبدون إنترنت ✓'],modelLoad:['ld','جارٍ تجهيز نموذج الماهر…']};
 let natReady=false;
 function setBadge(k){const [c,t]=BADGE[k]||BADGE.type;const b=$('engBadge');b.className='badge '+c;b.textContent=t}
 function engBadge(){setBadge(eng==='native'?(natReady?'native':'nativeLoad'):eng)}
 function useTyping(msg){if(eng!=='type')stopListening();eng='type';$('kbd').textContent='🎤 الصوت';$('kbd').hidden=!voiceEng;$('mic').hidden=true;$('typed').hidden=false;$('heard').hidden=true;$('lvl').hidden=true;engBadge();fabSync();if(mode==='test')setNote(msg)}
 function useVoice(e){eng=e;voiceEng=e;$('kbd').hidden=false;$('kbd').textContent='⌨ اكتب';$('mic').hidden=false;$('typed').hidden=true;$('heard').hidden=false;engBadge();fabSync();if(mode==='test')setNote()}
-function setListening(on){listening=on;$('mic').classList.toggle('on',on);$('fab').classList.toggle('on',on);$('micLbl').textContent=on?'إيقاف التسميع':'ابدأ التسميع الصوتي';$('lvl').hidden=!(on&&eng==='native');if(!on){$('lvBar').style.width='2%'}if(on&&mode==='test')setNote('يستمع الآن… اقرأ من حفظك، وتنكشف الكلمات كلما قرأتها صحيحة.');fabSync();paintHeard()}
+function setListening(on){listening=on;$('mic').classList.toggle('on',on);$('fab').classList.toggle('on',on);$('micLbl').textContent=on?'إيقاف التسميع':'ابدأ التسميع الصوتي';$('lvl').hidden=!(on&&(eng==='native'||eng==='model'));if(!on){$('lvBar').style.width='2%'}if(on&&mode==='test')setNote('يستمع الآن… اقرأ من حفظك، وتنكشف الكلمات كلما قرأتها صحيحة.');fabSync();paintHeard()}
 function paintHeard(){if(mode==='test')paint()}
 let micSeen=true;
 function fabSync(){$('fab').hidden=!(eng!=='type'&&!micSeen&&(mode==='test'||listening))}
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{micSeen=es[0].isIntersecting;fabSync()},{rootMargin:'-90px 0px -80px 0px'}).observe($('mic'));
 $('fab').onclick=()=>$('mic').click();
 const NAT=()=>window.RafeeqNative;const natSend=o=>{try{NAT().postMessage(JSON.stringify(o))}catch{}};
-function stopListening(){if(!listening)return;if(eng==='native'){natSend({cmd:'stop'});return}if(eng==='dict'&&dict)dict.stop().catch(()=>{});if(eng==='web'&&rec){listening=false;try{rec.stop()}catch{}}setListening(false)}
+function stopListening(){if(!listening)return;if(eng==='native'){natSend({cmd:'stop'});return}if(eng==='model'){mdlStop();setListening(false);return}if(eng==='dict'&&dict)dict.stop().catch(()=>{});if(eng==='web'&&rec){listening=false;try{rec.stop()}catch{}}setListening(false)}
 $('mic').onclick=()=>{
   if(mode!=='test'&&!listening)toTest();stopAudio();
   if(!listening&&!document.body.classList.contains('focus'))setFocus(true);
   if(eng==='native'){if(listening){natSend({cmd:'stop'});setNote('جارٍ إنهاء الاستماع…');const q=align();if(q>0&&q<W.length)setBm(curAyah())}else{base=fin;natSend({cmd:'start'});setNote('جارٍ تجهيز التعرّف على التلاوة…')}return}
   if(listening){stopListening();if(mode==='test'){setNote('متوقف. اضغط الميكروفون للمتابعة من حيث وقفت.');const q=align();if(q>0&&q<W.length)setBm(curAyah())}return}
+  if(eng==='model'){mdlStart();return}
   if(eng==='dict'){const o=arTried?{}:{language:'ar'};setNote('جارٍ تشغيل الميكروفون…');
     dict.start(o).catch(e=>{const c=e&&e.code;
       if(c==='unavailable'&&!arTried){arTried=true;setNote('اضغط الميكروفون مرة ثانية للمحاولة بلغة جهازك.');return}
@@ -1217,6 +1219,26 @@ window.nativeState=(st,m)=>{
   else{setListening(false);if(mode==='test')setNote('متوقف. اضغط «ابدأ التسميع الصوتي» للمتابعة من حيث وقفت.')}};
 if(NAT())useVoice('native');
 else if(!IN_CLAUDE&&initWebSpeech())useVoice('web');
+/* ---------- Almaher's own streaming model: used only when its files are in models/ ---------- */
+let mdl=null,mdlMap=[],mdlW=null,mdlTick=0;
+const gOf=i=>H.as[W[i].g-1]+W[i].k;
+function mdlTarget(){const p=align();mdlMap=[];for(let i=p;i<W.length;i++)mdlMap.push(i);mdl.setTarget(mdlMap.map(gOf));mdlW=W}
+function mdlCheck(){if(!mdl||!listening)return;const nx=mdl.tracker?mdlMap[mdl.tracker.nextWord]:W.length;
+  if(W!==mdlW||align()>nx)mdlTarget()}           /* new page, or a hint / «عرفتها» moved past the tracker */
+function mdlWords(evs){if(eng!=='model'||!listening||W!==mdlW)return;const add=[];
+  for(const e of evs){const i=mdlMap[e.word];if(i==null)continue;
+    if(e.skipped)forgot.add(i);else{if(!e.ok)add.push('ءءء');add.push(W[i].r)}}   /* unclear word = one wrong try, then the word */
+  if(add.length)fin=(fin+' '+add.join(' ')).trim();paint()}
+function mdlStop(){clearInterval(mdlTick);mdlTick=0;if(mdl)mdl.stop()}
+function mdlStart(){base=fin;setBadge('modelLoad');setNote('جارٍ تجهيز نموذج الماهر… (أول مرة ياخذ ثوانٍ)');
+  mdl.onWords=mdlWords;mdl.onLevel=r=>window.nativeLevel&&window.nativeLevel(r*1.4,0);
+  mdl.load().then(()=>{mdlTarget();return mdl.start()}).then(()=>{setListening(true);engBadge();mdlTick=setInterval(mdlCheck,300)})
+  .catch(err=>{mdlStop();
+    if(err&&err.name==='NotAllowedError'){engBadge();useTyping('لم يُسمح بالميكروفون. اسمح به من إعدادات المتصفح، أو اكتب من حفظك.');return}
+    mdl=null;if(initWebSpeech()){useVoice('web');setNote('تعذّر تشغيل نموذج الماهر، رجعنا لمحرك المتصفح. اضغط الميكروفون مرة ثانية.')}
+    else useTyping('تعذّر تشغيل نموذج الماهر، اكتب من حفظك.')})}
+if(!NAT()&&!IN_CLAUDE&&window.AlmaherRecite&&window.AudioWorkletNode&&navigator.mediaDevices)
+  AlmaherRecite.probe('models/').then(e=>{if(e&&!listening){mdl=e;useVoice('model')}});
 if(IN_CLAUDE)(async()=>{
   let d=null;try{d=await window.claude.use('dictation')}catch{}
   if(d){dict=d;useVoice('dict');
