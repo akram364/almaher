@@ -489,6 +489,11 @@ body.mv #frame .pf .pn,body.focus #frame .pf .pn{font-family:Hafs,serif;font-siz
 body.mv .ribbon,body.focus .ribbon{display:none}
 :root:not(.dark) body.mv .mk,:root:not(.dark) body.focus .mk{color:#3E6B43}
 /* opening pages (al-Fatiha, start of al-Baqarah): ornamented page, text inside the circle */
+body.bigq #frame{height:auto!important;min-height:var(--ph);overflow:visible!important;padding-bottom:calc(var(--ph)*.1)!important}
+body.bigq #frame .lines{height:auto!important;text-align:justify;text-align-last:center;line-height:2.15}
+body.bigq #frame .lines .ln{display:inline;white-space:normal;min-height:0}
+body.bigq #frame .lines .ln>span{margin-inline-end:.24em}
+body.bigq #frame .lines .sh,body.bigq #frame .lines .bas{display:block;height:auto;line-height:2.15}
 body.mv #frame.opn,body.focus #frame.opn{background-color:var(--page);background-image:var(--orn);background-size:100% 100%;padding:0}
 body.mv #frame.opn .ph,body.focus #frame.opn .ph,body.mv #frame.opn .pf,body.focus #frame.opn .pf{display:none!important}
 body.mv #frame.opn .lines,body.focus #frame.opn .lines{position:absolute;z-index:1;top:calc(var(--ph)*.33);height:calc(var(--ph)*.34);left:calc(var(--pw)*.14);width:calc(var(--pw)*.48);display:flex;flex-direction:column;justify-content:center}
@@ -679,7 +684,7 @@ let dk=LS.get('rf_dark',null);if(dk===null){const vt=document.documentElement.da
 setDark(dk);$('themeBtn').onclick=()=>{dk=!document.documentElement.classList.contains('dark');setDark(dk);LS.set('rf_dark',dk)};
 new MutationObserver(()=>{if(LS.get('rf_dark',null)===null){const vt=document.documentElement.dataset.theme;if(vt)setDark(vt==='dark')}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 let qs=LS.get('rf_qs',1);document.documentElement.style.setProperty('--qs',qs);
-const fs=d=>{qs=Math.max(.8,Math.min(1.5,+(qs+d).toFixed(2)));document.documentElement.style.setProperty('--qs',qs);LS.set('rf_qs',qs);fit()};
+const fs=d=>{qs=Math.max(.8,Math.min(1.6,+(qs+d).toFixed(2)));document.documentElement.style.setProperty('--qs',qs);LS.set('rf_qs',qs);fit();requestAnimationFrame(fit);toast('حجم الخط '+ar(Math.round(qs*100))+'٪')};
 $('fPlus').onclick=$('fPlusM').onclick=$('fPlusF').onclick=$('fPlusS').onclick=()=>fs(.1);$('fMinus').onclick=$('fMinusM').onclick=$('fMinusF').onclick=$('fMinusS').onclick=()=>fs(-.1);
 
 /* ---------- matching ---------- */
@@ -759,16 +764,23 @@ function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.cont
   const L=$('lines');if(!L||!L.clientWidth){bands();return}
   L.style.removeProperty('--flh');L.style.fontSize='30px';L.classList.add('meas');let mx=1;const ws=[];L.querySelectorAll('.ln').forEach(x=>{const w=x.getBoundingClientRect().width;ws.push([x,w]);mx=Math.max(mx,w)});L.classList.remove('meas');
   ws.forEach(([x,w])=>x.classList.toggle('short',w<mx*.62));
-  let f=Math.min(30*L.clientWidth/mx*.985,(foc||mv)?999:32*qs);L.style.fontSize=f.toFixed(2)+'px';
+  let f=Math.min(30*L.clientWidth/mx*.985,(foc||mv)?999:32*qs);
+  const big=(foc||mv)&&qs>1.001&&!$('frame').classList.contains('opn');document.body.classList.toggle('bigq',big);
+  if(big){L.style.fontSize=(f*qs).toFixed(2)+'px';L.style.removeProperty('--flh');bands();return}
+  L.style.fontSize=f.toFixed(2)+'px';
   if(foc||mv){if($('frame').classList.contains('opn'))L.style.setProperty('--flh','1.75');
     else{const n=L.querySelectorAll('.ln,.sh,.bas').length,hav=L.clientHeight;let fl=hav/(n*f);
       if(fl<1.3){f=hav/(n*1.3);L.style.fontSize=f.toFixed(2)+'px';fl=1.3}L.style.setProperty('--flh',fl.toFixed(3));
-      for(let k=0;k<3&&L.scrollHeight>hav+1;k++){const q=hav/L.scrollHeight;f*=q;fl=Math.max(1.3,fl*Math.sqrt(q));L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',fl.toFixed(3))}}}
+      for(let k=0;k<3&&L.scrollHeight>hav+1;k++){const q=hav/L.scrollHeight;f*=q;fl=Math.max(1.3,fl*Math.sqrt(q));L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',fl.toFixed(3))}
+      if(qs<.999){f*=qs;L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',Math.min(3.2,hav/(n*f)).toFixed(3))}}}
   bands()}
 let selA=0;
 function bands(){const fr=$('frame');if(!fr)return;fr.querySelectorAll('.hlb').forEach(e=>e.remove());if(!$('lines'))return;const B=document.body.classList;
   let g=0;if(aPlaying&&ids.length)g=ids[aIdx];else if(selA)g=selA;else if(mode==='test'&&B.contains('focus')&&W.length&&!moving){const w=W[Math.min(align(),W.length-1)];g=w&&w.g}
   if(!g)return;const fb=fr.getBoundingClientRect();
+  if(B.contains('bigq')){const rows=new Map();fr.querySelectorAll(`.lines .w[data-a="${g}"]`).forEach(w=>{const q=w.getBoundingClientRect(),k=Math.round((q.top+q.bottom)/2/8);const o=rows.get(k)||{l:1e9,r:-1e9,t:1e9,b:-1e9};o.l=Math.min(o.l,q.left);o.r=Math.max(o.r,q.right);o.t=Math.min(o.t,q.top);o.b=Math.max(o.b,q.bottom);rows.set(k,o)});
+    const fs=parseFloat(getComputedStyle($('lines')).fontSize);rows.forEach(o=>{const h=fs*1.6,c=(o.t+o.b)/2,d=document.createElement('i');d.className='hlb';
+      d.style.cssText=`left:${(o.l-fb.left-fs*.15).toFixed(1)}px;width:${(o.r-o.l+fs*.3).toFixed(1)}px;top:${(c-fb.top-h/2).toFixed(1)}px;height:${h.toFixed(1)}px`;fr.appendChild(d)});return}
   fr.querySelectorAll('.ln').forEach(ln=>{const ws=ln.querySelectorAll(`.w[data-a="${g}"]`);if(!ws.length)return;let l=1e9,r=-1e9;ws.forEach(w=>{const q=w.getBoundingClientRect();l=Math.min(l,q.left);r=Math.max(r,q.right)});
     const lr=ln.getBoundingClientRect(),fs=parseFloat(getComputedStyle(ln).fontSize),h=Math.min(lr.height*.9,fs*1.6),d=document.createElement('i');d.className='hlb';
     d.style.cssText=`left:${(l-fb.left-fs*.15).toFixed(1)}px;width:${(r-l+fs*.3).toFixed(1)}px;top:${(lr.top-fb.top+(lr.height-h)/2).toFixed(1)}px;height:${h.toFixed(1)}px`;fr.appendChild(d)})}
