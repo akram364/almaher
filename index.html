@@ -418,6 +418,14 @@ body.mv .mvbar{background:color-mix(in srgb,var(--hdr) 95%,transparent)!importan
 /* recitation keeps the earlier colours */
 body.pg-test,body.focus{--bg:#FAF6EE;--card:#FFFDF8;--soft:#F3EAD8;--bd:#E6DCC6;--bd2:#DCD0B8;--em:#1B4D3E;--em2:#256652;--emt:#1B4D3E;--emtint:rgba(27,77,62,.1);--gold:#C59B27;--golds:#E9D8A6;--goldt:#8A6914;--hdr:#1B4D3E;--fld:#FAF6EE;--page:#FFFBEF;--qtx:#1F2421;--qink:#111827;--okfg:#1B4D3E;--okbg:rgba(27,77,62,.14);--hnbg:rgba(197,155,39,.2)}
 :root.dark body.pg-test,:root.dark body.focus{--bg:#121816;--card:#1B2420;--soft:rgba(197,155,39,.15);--bd:#2A3933;--bd2:#2A3933;--emt:#6EE7B7;--goldt:#F3D98B;--hdr:#102E25;--fld:#121816;--page:#16201C;--qtx:#EDE6D6;--qink:#E8E2D5;--okfg:#6EE7B7}
+/* match the reference page (Madinah mushaf app screenshot, p.394) on a 412px-wide phone such as the Infinix Note 50 */
+:root:not(.dark),:root:not(.dark) body.pg-test,:root:not(.dark) body.focus{--page:#F5EFDF;--qtx:#000;--qink:#000}
+:root:not(.dark) .mk{color:#000}
+body.mv .mushaf,body.focus .mushaf{padding-inline:4.7vw}
+body.mv .mushaf .ph,body.focus .mushaf .ph{border-bottom:0;font-size:13.5px;padding-bottom:2px;margin-bottom:2px}
+body.mv .mushaf .ph span:nth-child(2),body.focus .mushaf .ph span:nth-child(2){display:none}
+:root:not(.dark) body.mv .mushaf .ph span,:root:not(.dark) body.focus .mushaf .ph span{color:#1a1a1a}
+body.mv .pf .pn,body.focus .pf .pn{background:none;min-width:0;padding:0;font-family:Hafs,"Amiri Quran",serif;font-size:17px;color:var(--qtx)}
 /* recitation full screen: page edge to edge, slim dock with small buttons */
 body.focus{background:var(--page)}
 body.focus .wrap{max-width:none;padding:0 0 var(--dockh,56px);gap:0}
