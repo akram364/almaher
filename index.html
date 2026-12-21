@@ -874,8 +874,7 @@ addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}const B=do
   if(fHist&&B.contains('focus')){fHist=false;setFocus(false,true)}else if(fHist&&B.contains('mv')){fHist=false;setMv(false,true)}else if(subHist){subHist=false;showPage('home',true)}});
 function setFocus(on,fromBack){if(!IN_CLAUDE){try{if(on&&!fHist){history.pushState({f:1},'');fHist=true}else if(!on&&fHist&&!fromBack){fHist=false;ignorePop=true;history.back()}}catch{}}
   document.body.classList.toggle('focus',on);themeColor();wake(on);$('fsBtn').setAttribute('aria-pressed',on);$('fsLbl').textContent=on?'خروج':'شاشة كاملة';
-  try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
-    else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}
+  try{if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}
   scrollTo(0,0);requestAnimationFrame(fit);setTimeout(fit,350)}
 addEventListener('resize',()=>{const B=document.body.classList;if(B.contains('focus')||B.contains('mv'))requestAnimationFrame(fit)});
 document.addEventListener('fullscreenchange',()=>{const B=document.body.classList;if(B.contains('focus')||B.contains('mv'))setTimeout(fit,200)});
@@ -887,8 +886,7 @@ function hideBars(){clearTimeout(barT);document.body.classList.remove('bars')}
 function setMv(on,fromBack,keep){const B=document.body.classList;if(on===B.contains('mv'))return;
   if(!IN_CLAUDE&&!keep){try{if(on&&!fHist){history.pushState({f:1},'');fHist=true}else if(!on&&fHist&&!fromBack){fHist=false;ignorePop=true;history.back()}}catch{}}
   B.toggle('mv',on);hideBars();themeColor();if(!keep||on)wake(on);
-  if(!keep){try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
-    else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
+  if(!keep){try{if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
   scrollTo(0,0);if(on)setTimeout(()=>showBars(3000),80);requestAnimationFrame(fit);setTimeout(fit,350)}
 function playFrom(g){if(mode==='test'||lpDone){lpDone=false;return}const i=ids.indexOf(g);if(i<0)return;
   if(IN_CLAUDE){toast('التلاوة الصوتية تعمل في النسخة المحمّلة على جهازك مع الإنترنت.','wn');return}
