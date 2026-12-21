@@ -314,10 +314,10 @@ body.focus #fsBtn{background:var(--em);color:#fff;border-color:var(--em)}
 @media(max-width:520px){body.focus #micLbl{display:none}}
 
 /* ===== v3: edge-to-edge mushaf view, auto-hiding bars, reciter highlight, compact dock ===== */
-:root{--hls:#F3E7C2}
-:root.dark{--hls:#2B3A30}
+:root{--hls:#F6ECCD}
+:root.dark{--hls:#28362D}
 .lines .ln{min-height:calc(var(--flh,2.05)*1em);align-items:center}
-.hlt{background:var(--hls)!important;box-shadow:0 0 0 .1em var(--hls);border-radius:.35em!important;transition:background-color .45s ease,box-shadow .45s ease}
+.hlt{background:var(--hls)!important;box-shadow:.3em 0 0 var(--hls),-.3em 0 0 var(--hls);border-radius:.15em!important;transition:background-color .45s ease,box-shadow .45s ease}
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .qbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;border:0;background:var(--em);color:#fff;font-size:14px;font-weight:800;box-shadow:0 2px 6px rgba(27,77,62,.25)}
 .qbtn:hover{background:var(--em2)}
@@ -336,6 +336,9 @@ body.mv .wrap{max-width:none;padding:0;gap:0}
 body.mv .mushaf{margin:0;border-radius:0;box-shadow:none;min-height:100vh;min-height:100dvh;padding:calc(6px + env(safe-area-inset-top)) clamp(6px,2.4vw,28px) calc(4px + env(safe-area-inset-bottom))}
 body.mv .mushaf .ph{margin-bottom:4px;padding-bottom:4px}
 body.mv .pf{margin-top:0;padding-top:0}
+body.mv .mushaf,body.focus .mushaf{display:flex;flex-direction:column}
+body.mv #frame,body.focus #frame{flex:1;display:flex;flex-direction:column}
+body.mv #frame>.lines,body.focus #frame>.lines{margin-block:auto}
 body.mv .mvbar{display:flex;position:fixed;inset-inline:0;top:0;z-index:35;align-items:center;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:color-mix(in srgb,var(--hdr) 95%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18);transform:translateY(-110%);opacity:0;transition:transform .28s ease,opacity .28s ease}
 body.mv .abar{transform:translateY(110%);opacity:0;transition:transform .28s ease,opacity .28s ease}
 body.mv.bars .mvbar,body.mv.bars .abar{transform:none;opacity:1}
@@ -384,6 +387,7 @@ body.focus #fsBtn{background:var(--soft);color:var(--bad);border-color:transpare
  .rc{gap:8px}
  .toasts{top:calc(64px + env(safe-area-inset-top))}
  .ain{gap:4px;padding:8px}.rp{padding:4px 6px}
+ .cb .sb{flex:1 1 auto}
 }
 </style>
 </head>
@@ -614,7 +618,8 @@ function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.cont
   let f=Math.min(30*L.clientWidth/mx*.985,(mv?34:32)*qs);L.style.fontSize=f.toFixed(2)+'px';
   if(foc||mv){const dh=foc?$('testDock').offsetHeight:0,M=L.closest('.mushaf'),cs=getComputedStyle(M);
     L.style.setProperty('--flh','2.05');let h=L.offsetHeight;
-    const avail=innerHeight-dh-($('frame').offsetHeight-h)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4;if(avail<200)return;
+    const oh=el=>{const c=getComputedStyle(el);return el.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom)};
+    const avail=innerHeight-dh-[...$('frame').children].filter(c=>c!==L).reduce((a,c)=>a+oh(c),0)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-6;if(avail<200)return;
     if(h>avail){f=Math.max(15,f*avail/h);L.style.fontSize=f.toFixed(2)+'px';h=L.offsetHeight}
     const n=L.querySelectorAll('.ln').length;
     if(n){const fl=Math.max(1.6,Math.min(3.4,(avail-(h-n*2.05*f))/(n*f)));L.style.setProperty('--flh',fl.toFixed(3))}}}
