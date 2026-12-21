@@ -6,4 +6,11 @@
     <string name="arabic_unavailable">التعرّف على العربية غير متوفر بجهازك. فعّله من إعدادات الكتابة الصوتية أو اكتب من حفظك</string>
     <string name="speech_failed">ما كدرنا نشغّل التعرّف على التلاوة. تأكد من الإنترنت</string>
     <string name="cannot_open">ما يوجد تطبيق يفتح هذا الرابط</string>
+    <string name="offline_title">التسميع بلا إنترنت</string>
+    <string name="offline_message">حتى يشتغل التسميع بدون إنترنت ويصير أسرع، نزّل حزمة العربي من Google على هاتفك. تنزل مرة وحدة (يُفضّل على Wi-Fi). لحد ما تخلص، التسميع يشتغل بالإنترنت.</string>
+    <string name="offline_message_settings">حتى يشتغل التسميع بدون إنترنت ويصير أسرع، ضيف العربي من إعدادات Google: الصوت ← التعرّف على الكلام بلا إنترنت ← العربية. تنزل مرة وحدة (يُفضّل على Wi-Fi). وبعدها ارجع للتطبيق واضغط المايك.</string>
+    <string name="offline_download">نزّل</string>
+    <string name="offline_open_settings">افتح الإعدادات</string>
+    <string name="offline_later">مو هسه</string>
+    <string name="offline_started">بدأ تنزيل العربي. لحد ما يخلص، التسميع يشتغل بالإنترنت</string>
 </resources>

@@ -64,7 +64,6 @@ final class SpeechBridge implements RecognitionListener {
     private int errors;
     private long lastLevel;
     private boolean useOnDevice;       // Arabic is installed for the on-device recogniser
-    private boolean checkedOnDevice;
     private boolean preferOffline = true;
     private boolean roundHeard;        // this listening round produced any text
     private long lastEmit;
@@ -120,16 +119,22 @@ final class SpeechBridge implements RecognitionListener {
         else state("denied", null);
     }
 
-    /** The first time: find out whether the fast on-device recogniser has Arabic installed. */
+    /**
+     * Before listening: use the phone's on-device Arabic model when it is installed (no internet,
+     * faster). When it isn't, offer once every few days to download it, from inside the app on
+     * Android 13+, or through Google's voice settings on older phones. Until it is installed,
+     * tasmee keeps working over the internet.
+     */
     private void prepareThenBegin() {
-        if (checkedOnDevice || Build.VERSION.SDK_INT < 33
-                || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
-            checkedOnDevice = true;
+        if (useOnDevice) {
             begin();
             return;
         }
-        checkedOnDevice = true;
-        final boolean[] done = {false};
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
+            if (shouldOffer()) offerSettingsDownload();
+            else begin();
+            return;
+        }
         final SpeechRecognizer probe;
         try {
             probe = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
@@ -137,34 +142,122 @@ final class SpeechBridge implements RecognitionListener {
             begin();
             return;
         }
-        final Runnable go = () -> {
+        final boolean[] done = {false};
+        final Runnable timeout = () -> {
             if (done[0]) return;
             done[0] = true;
-            try {
-                probe.destroy();
-            } catch (Exception ignored) {
-            }
+            destroyQuietly(probe);
             begin();
         };
-        handler.postDelayed(go, 1500);
+        handler.postDelayed(timeout, 1500);
         try {
             probe.checkRecognitionSupport(recognizerIntent(), activity.getMainExecutor(), new RecognitionSupportCallback() {
                 @Override
                 public void onSupportResult(RecognitionSupport support) {
-                    useOnDevice = hasArabic(support.getInstalledOnDeviceLanguages());
-                    handler.removeCallbacks(go);
-                    go.run();
+                    if (done[0]) return;
+                    done[0] = true;
+                    handler.removeCallbacks(timeout);
+                    if (hasArabic(support.getInstalledOnDeviceLanguages())) {
+                        useOnDevice = true;
+                        destroyQuietly(probe);
+                        begin();
+                    } else if (hasArabic(support.getSupportedOnDeviceLanguages())
+                            && !hasArabic(support.getPendingOnDeviceLanguages()) && shouldOffer()) {
+                        offerInAppDownload(probe);
+                    } else {
+                        destroyQuietly(probe);
+                        begin();
+                    }
                 }
 
                 @Override
                 public void onError(int error) {
-                    handler.removeCallbacks(go);
-                    go.run();
+                    handler.removeCallbacks(timeout);
+                    timeout.run();
                 }
             });
         } catch (Exception e) {
-            handler.removeCallbacks(go);
-            go.run();
+            handler.removeCallbacks(timeout);
+            timeout.run();
+        }
+    }
+
+    private static final String PREFS = "tasmee";
+    private static final String OFFERED_AT = "offline_arabic_offered_at";
+    private static final long OFFER_EVERY_MS = 3L * 24 * 60 * 60 * 1000;
+
+    private boolean shouldOffer() {
+        long at = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).getLong(OFFERED_AT, 0);
+        return System.currentTimeMillis() - at > OFFER_EVERY_MS;
+    }
+
+    private void markOffered() {
+        activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
+                .putLong(OFFERED_AT, System.currentTimeMillis()).apply();
+    }
+
+    private android.app.AlertDialog.Builder dialog() {
+        return new android.app.AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(R.string.offline_title);
+    }
+
+    /** Android 13+: the phone downloads Google's Arabic model itself. */
+    private void offerInAppDownload(SpeechRecognizer probe) {
+        markOffered();
+        dialog().setMessage(R.string.offline_message)
+                .setPositiveButton(R.string.offline_download, (d, w) -> {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 33) probe.triggerModelDownload(recognizerIntent());
+                        android.widget.Toast.makeText(activity, R.string.offline_started, android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        openVoiceSettings();
+                    }
+                    destroyQuietly(probe);
+                    begin();
+                })
+                .setNegativeButton(R.string.offline_later, (d, w) -> {
+                    destroyQuietly(probe);
+                    begin();
+                })
+                .setOnCancelListener(d -> {
+                    destroyQuietly(probe);
+                    state("idle", null);
+                })
+                .show();
+    }
+
+    /** Older phones: Arabic is added in Google's voice settings (offline speech recognition). */
+    private void offerSettingsDownload() {
+        markOffered();
+        dialog().setMessage(R.string.offline_message_settings)
+                .setPositiveButton(R.string.offline_open_settings, (d, w) -> {
+                    state("idle", null);
+                    openVoiceSettings();
+                })
+                .setNegativeButton(R.string.offline_later, (d, w) -> begin())
+                .setOnCancelListener(d -> state("idle", null))
+                .show();
+    }
+
+    private void openVoiceSettings() {
+        Intent[] tries = {
+                new Intent().setComponent(new android.content.ComponentName("com.google.android.googlequicksearchbox",
+                        "com.google.android.voicesearch.greco3.languagepack.InstallActivity")),
+                new Intent("android.settings.VOICE_INPUT_SETTINGS"),
+                new Intent(android.provider.Settings.ACTION_SETTINGS)};
+        for (Intent i : tries) {
+            try {
+                activity.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void destroyQuietly(SpeechRecognizer r) {
+        try {
+            r.destroy();
+        } catch (Exception ignored) {
         }
     }
 
