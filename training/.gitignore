@@ -5,3 +5,5 @@ export/
 __pycache__/
 *.pyc
 .pytest_cache/
+almaher_kaggle_out/
+almaher_kaggle_tmp/

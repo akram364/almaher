@@ -221,6 +221,8 @@ def main(argv=None):
     ap.add_argument("--eval-batches", type=int, default=0)
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--time-limit-hours", type=float, default=0,
+                    help="stop cleanly after this long (Kaggle sessions end at 12 h); run again with --resume last.pt")
     args = ap.parse_args(argv)
 
     random.seed(args.seed)
@@ -311,13 +313,25 @@ def main(argv=None):
             if step >= total:
                 done = True
                 break
+            if args.time_limit_hours and time.time() - t0 > args.time_limit_hours * 3600:
+                per = evaluate(model, dv, device, args.eval_batches)
+                print(f"== time limit reached at step {step}/{total}, dev PER {per * 100:.2f}% "
+                      f"(run again with --resume {args.out}/last.pt to continue)", flush=True)
+                if per < best:
+                    best = per
+                    save(os.path.join(args.out, "best.pt"), model, step, per, args, best=best)
+                save(os.path.join(args.out, "last.pt"), model, step, per, args, opt, best)
+                done = True
+                break
         if done:
             break
     if not os.path.exists(os.path.join(args.out, "best.pt")):
         per = evaluate(model, dv, device, args.eval_batches)
         best = per
         save(os.path.join(args.out, "best.pt"), model, step, per, args, best=best)
-    print(f"done. best dev PER {best * 100:.2f}%  ({args.out}/best.pt)")
+    with open(os.path.join(args.out, "progress.json"), "w") as f:
+        json.dump({"step": step, "total": total, "finished": step >= total, "best_dev_per": best}, f)
+    print(f"done. step {step}/{total}, best dev PER {best * 100:.2f}%  ({args.out}/best.pt)")
 
 
 if __name__ == "__main__":

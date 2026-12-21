@@ -50,6 +50,18 @@
 - أول مرة شغّل الدفتر ويه `SMOKE_TEST = True` (دقيقتين، أصوات اصطناعية): إذا خلص بدون أخطاء كلشي جاهز.
 - بعدين رجّعه `False` وشغّل الخلايا بالترتيب.
 
+### بديل Colab: Kaggle (أثبت، ويشتغل بالخلفية)
+إذا Colab ينقطع (`await connected: disconnected`)، استعمل [دفتر Kaggle](https://github.com/akram364/almaher/blob/claude/project-thread-h1zz41/training/notebooks/almaher_train_kaggle.ipynb):
+1. سوّي حساب على kaggle.com، ومن Settings ← Phone Verification أكّد رقمك (بدونه ما ينفتح GPU ولا الإنترنت).
+2. Create ← New Notebook ← File ← Import Notebook ← تبويب GitHub ← الصق
+   `https://github.com/akram364/almaher/blob/claude/project-thread-h1zz41/training/notebooks/almaher_train_kaggle.ipynb` ← Import.
+3. من اليمين (Settings): Accelerator = GPU T4 x2 (أو P100)، Internet = On.
+4. فوق يمين: Save Version ← Save & Run All (Commit) ← Save. يشتغل بالخلفية لحد ١٢ ساعة، وتگدر تسد المتصفح.
+5. لما يخلص: افتح الدفتر ← تبويب Output ← نزّل `almaher_model_v1.zip` ودزّه.
+6. إذا الطباعة الأخيرة تگول التدريب ما خلص: Add Input ← Your Work ← نفس الدفتر (Output) ← Save & Run All مرة ثانية، يكمل من وين وقف.
+
+المتوقع جلستين (حوالي ١٢ ساعة GPU بالمجموع)، وKaggle يعطي ٣٠ ساعة GPU بالأسبوع مجاناً. التدريب يستعمل كرت واحد من الاثنين.
+
 ### ٢. البيانات
 - الافتراضي ١١ قارئ مرتل حفص من everyayah.com للتدريب، و٢ للاختبار بس (حتى نعرف الدقة على قارئ ما سمعه النموذج).
 - الحجم تقريباً **٢٠٠–٢٧٠ ساعة صوت، ١٥–٢٠ GB** على قرص Colab، والتنزيل حوالي ساعة.
