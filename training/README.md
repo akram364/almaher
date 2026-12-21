@@ -108,18 +108,27 @@
 - إذا تريده أسرع: `chunk_frames=2` (قطعة ٨٠ ms) ينزّل الانتظار ٤٠ ms بالمعدل، بس الحساب يصير ضعف المرات.
 - القياس الحقيقي لازم يصير على الهاتف: `python -m almaher_asr.bench --onnx ...` يطبع نفس الأرقام لأي ملف.
 
-## الربط بالتطبيق (ما ربطته بعد)
-- `app_stubs/web/almaher-recite.js`: يفتح المايك، يقطّع ١٦٠ ms، يشغّل النموذج بـ onnxruntime-web،
-  ويطلق `onWord({globalWord, ok, skipped})` برقم الكلمة نفسه اللي يستعمله التطبيق. المتتبّع بيه مطابق
-  للبايثون (فحص آلي).
-- `app_stubs/android/QuranPhonemeEngine.kt`: نفس الشي بـ AudioRecord و onnxruntime-android.
-  **ما گدرت أترجمه هنا** (ما أكو Kotlin بالسيرفر)، فيحتاج تجربة بالبناء لما نربطه.
-- الخطة: لما يوصلني النموذج، أضيفه كخيار تسميع بالتطبيق جنب Google، أجرّبه، وبعدين نقرر يصير الافتراضي.
+## الربط بالتطبيق
+**الويب (مربوط بهذا الفرع، مو منشور بعد):**
+- التطبيق يفحص إذا أكو ملف `models/almaher_stream.json` بالموقع. إذا موجود، التسميع الصوتي يشتغل بـ
+  «نموذج الماهر» تلقائياً (لحظي وبدون إنترنت بعد أول تحميل). إذا مو موجود، يبقى على محرك المتصفح (Google) مثل هسه بالضبط.
+- إذا فشل تحميل النموذج لأي سبب، يرجع لمحرك المتصفح ويطلع تنبيه.
+- الكلمة الغامضة تنحسب محاولة غلط وبعدين تنكشف، والكلمة المتروكة تتعلّم «نسيتها». تغيير الصفحة والتلميح و«عرفتها» يرجّعون المتتبّع لمكانه.
+- المحرك بملف `recite.js` بجذر الموقع، ويحمّل onnxruntime-web من jsdelivr أول مرة بس يضغط الميكروفون.
+- **الخطوة الوحيدة الباقية:** من `almaher_model_v1.zip` نحط ٣ ملفات بمجلد `models/` بجذر الموقع:
+  `almaher_stream.int8.onnx` و`almaher_stream.json` و`phonemes.json` (ملف fp32 ما نحتاجه)، وندمج الفرع بفرع الموقع.
+- مفحوص بـ jsdom ويه index.html الحقيقي و onnxruntime-web: بدون ملفات يبقى المحرك القديم، ويه نموذج تجريبي
+  خلصت الصفحة ١ كاملة (٢٩ كلمة) ويه كلمة متروكة متعلّمة، وانتقل للصفحة ٢ وكملها. سرعة النموذج الحقيقي الحجم
+  بـ WASM: ٩ ms للقطعة. **ما انفحص بمتصفح حقيقي أو موبايل.**
+
+**أندرويد:** التطبيق يستعمل جسر Google الأصلي، وصفحة الويب داخله ما مسموحلها بالمايك، فالنموذج ما يشتغل بيه بعد.
+يحتاج `app_stubs/android/QuranPhonemeEngine.kt` ينضاف لكود الأندرويد (ما گدرت أترجمه هنا).
 
 ## للمطوّر
 ```
 pip install torch -r requirements.txt
-python -m pytest -q tests           # 29 فحص: الفونيمات، المتتبّع، المدود، تطابق JS ويه Python
+python -m pytest -q tests           # 29 فحص: الفونيمات، المتتبّع، المدود، تطابق recite.js ويه Python
+node tests/web/page_test.js .. <models> p1.f32 p2.f32   # index.html كامل بـ jsdom (npm i jsdom@24 onnxruntime-web@1.20.1)
 python scripts/make_synthetic.py --out /tmp/syn      # بيانات اصطناعية لتجربة كل المراحل بدون صوت حقيقي
 python -m almaher_asr.prepare_data --out data --everyayah Husary_128kbps --surahs 1,112-114
 python -m almaher_asr.train --train data/train.jsonl --dev data/dev.jsonl --out runs/v1 --preset small --amp

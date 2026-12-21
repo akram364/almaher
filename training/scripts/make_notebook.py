@@ -116,7 +116,7 @@ if TRY_AUDIO:
     MD("""## ٩. إرسال النموذج
 
 هاي الخلية تسوي ملف `almaher_model_<RUN>.zip` بمجلد Drive `almaher_model`.
-دزّلي رابط الملف (مشاركة: أي شخص عنده الرابط) أو ارفعه بالمحادثة، وأنا أربطه بالتسميع."""),
+دزّلي رابط الملف (مشاركة: أي شخص عنده الرابط) أو ارفعه بالمحادثة. التطبيق جاهز له: نحط ملفاته الثلاثة بمجلد models/ بالموقع ويشتغل."""),
     CODE("""import shutil
 zip_path = shutil.make_archive(os.path.join(WORK, f"almaher_model_{RUN_NAME}"), "zip", EXPORT)
 print(zip_path, round(os.path.getsize(zip_path) / 1e6, 1), "MB")

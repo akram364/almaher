@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 from test_tracker_align import Q, fake_logp, phonemize, TOK2ID, VOCAB  # noqa: E402
 
-JS = os.path.join(os.path.dirname(__file__), "..", "app_stubs", "web", "almaher-recite.js")
+JS = os.path.join(os.path.dirname(__file__), "..", "..", "recite.js")   # the web app engine
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")

@@ -1,16 +1,11 @@
-// Almaher streaming recitation engine for the web app (stub, not wired into the app yet).
+// Almaher streaming recitation engine (onnxruntime-web).
 //
-//   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
-//   <script src="almaher-recite.js"></script>
-//   const eng = await AlmaherRecite.create({ modelUrl: 'models/almaher_stream.int8.onnx',
-//                                            metaUrl: 'models/almaher_stream.json',
-//                                            phonemesUrl: 'models/phonemes.json' });
-//   eng.onWord = ev => reveal(ev.globalWord, ev.ok);          // fires within a fraction of a second
-//   await eng.start({ surah: 1, ayah: 1, ayatAhead: 3 });     // follows the reciter from 1:1
-//   ...  eng.stop();
+//   const eng = await AlmaherRecite.probe('models/');   // null when no model files: keep the old engine
+//   eng.onWords = evs => ...;     // {word, ok, skipped, gop, frame}, word = index into setTarget's list
+//   await eng.load(); eng.setTarget([globalWordIndex, ...]); await eng.start();   ...   eng.stop();
 //
 // Every 160 ms of microphone audio is one model call (a few ms with the 10 M model),
-// then the tracker moves through the expected phonemes of the next ayat only.
+// then the tracker moves through the expected phonemes of the target words only.
 (function (root) {
   'use strict';
   const NEG = -1e9;
@@ -100,35 +95,55 @@
   }
 
   // ------------------------------------------------------------ engine
+  const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
+  const loadScript = src => new Promise((ok, bad) => {
+    if (root.ort) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s);
+  });
+
   class AlmaherRecite {
-    static async create({ modelUrl, metaUrl, phonemesUrl, threads = 2 }) {
-      const e = new AlmaherRecite();
-      e.meta = await (await fetch(metaUrl)).json();
-      e.table = await (await fetch(phonemesUrl)).json();   // built by scripts/build_phoneme_table.py
-      ort.env.wasm.numThreads = threads;                    // needs cross-origin isolation for >1
-      e.sess = await ort.InferenceSession.create(modelUrl, { executionProviders: ['wasm'] });
-      e.onWord = () => {}; e.onLevel = () => {};
-      return e;
+    // base: folder with almaher_stream.int8.onnx, almaher_stream.json, phonemes.json
+    // Resolves to null when the model files are not there (the app then keeps its old engine).
+    static async probe(base = 'models/') {
+      try {
+        const r = await fetch(base + 'almaher_stream.json', { cache: 'no-cache' });
+        if (!r.ok) return null;
+        const meta = await r.json();
+        if (!meta.chunk_samples || !meta.vocab) return null;
+        const e = new AlmaherRecite(); e.base = base; e.meta = meta; return e;
+      } catch (_) { return null }
     }
 
-    // expected phonemes of `count` ayat from (surah, ayah)
-    expected(surah, ayah, count) {
-      const ids = [], wot = [], glob = [];
-      let w = 0;
-      for (let k = 0; k < count; k++) {
-        const key = `${surah}:${ayah + k}`, row = this.table.ayat[key];
-        if (!row) break;
-        const words = row.p.split('|');
-        words.forEach((wd, j) => {
-          wd.split(' ').forEach(t => { ids.push(this.table.vocab.indexOf(t)); wot.push(w); });
-          glob.push(row.w0 + j); w++;
-        });
+    // loads onnxruntime-web, the model and the phoneme table (once)
+    async load() {
+      if (this.sess) return;
+      const [tbl] = await Promise.all([
+        fetch(this.base + 'phonemes.json').then(r => { if (!r.ok) throw new Error('phonemes'); return r.json() }),
+        loadScript(ORT_URL)]);
+      const ort = root.ort;
+      ort.env.wasm.numThreads = root.crossOriginIsolated ? 2 : 1;
+      const file = this.meta.files && this.meta.files.int8 || 'almaher_stream.int8.onnx';
+      this.sess = await ort.InferenceSession.create(this.base + file, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      // phonemes of every word of the mushaf, by global word index
+      const vid = new Map(tbl.vocab.map((t, i) => [t, i]));
+      this.wordIds = [];
+      for (const key in tbl.ayat) {
+        const row = tbl.ayat[key];
+        row.p.split('|').forEach((wd, j) => { this.wordIds[row.w0 + j] = wd.split(' ').map(t => vid.get(t)) });
       }
-      return { ids, wot, glob };
+      this.resetState(); this.busy = Promise.resolve();
+    }
+
+    // follow the reciter through these global word indices (in order)
+    setTarget(globalWords) {
+      const ids = [], wot = [];
+      globalWords.forEach((g, k) => { for (const t of (this.wordIds[g] || [])) { ids.push(t); wot.push(k) } });
+      this.target = globalWords;
+      this.tracker = ids.length ? new StreamTracker(ids, wot) : null;
     }
 
     resetState() {
-      const m = this.meta, L = m.n_layers;
+      const m = this.meta, L = m.n_layers, ort = root.ort;
       this.state = {
         audio_cache: new ort.Tensor('float32', new Float32Array(m.audio_cache), [1, m.audio_cache]),
         att_cache: new ort.Tensor('float32', new Float32Array(L * m.left_frames * m.d_model), [L, 1, m.left_frames, m.d_model]),
@@ -137,41 +152,50 @@
       };
     }
 
-    async start({ surah, ayah, ayatAhead = 3 }) {
-      this.target = this.expected(surah, ayah, ayatAhead);
-      this.tracker = new StreamTracker(this.target.ids, this.target.wot);
+    // onWords(events): events[i].word is an index into the target list given to setTarget
+    async start() {
+      await this.load();
       this.resetState();
-      this.buf = new Float32Array(this.meta.chunk_samples); this.fill = 0; this.busy = Promise.resolve();
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-      this.ctx = new AudioContext();
+      this.buf = new Float32Array(this.meta.chunk_samples); this.fill = 0; this.busy = Promise.resolve(); this.running = true;
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      this.ctx = new (root.AudioContext || root.webkitAudioContext)();
       const src = this.ctx.createMediaStreamSource(this.stream);
-      const code = `class P extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice(0));return true}}registerProcessor('almaher-tap',P)`;
+      const code = `class P extends AudioWorkletProcessor{process(i){if(i[0]&&i[0][0])this.port.postMessage(i[0][0].slice(0));return true}}registerProcessor('almaher-tap',P)`;
       await this.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
       this.node = new AudioWorkletNode(this.ctx, 'almaher-tap');
       const ratio = this.ctx.sampleRate / 16000; let pos = 0;
       this.node.port.onmessage = ({ data }) => {          // linear resample to 16 kHz
+        let e = 0;
         for (; pos < data.length; pos += ratio) {
-          const i = Math.floor(pos), f = pos - i, x = data[i] * (1 - f) + (data[i + 1] ?? data[i]) * f;
-          this.buf[this.fill++] = x;
-          if (this.fill === this.buf.length) { const c = this.buf; this.buf = new Float32Array(c.length); this.fill = 0; this.feed(c); }
+          const i = Math.floor(pos), f = pos - i, x = data[i] * (1 - f) + (i + 1 < data.length ? data[i + 1] : data[i]) * f;
+          this.buf[this.fill++] = x; e += x * x;
+          if (this.fill === this.buf.length) { const c = this.buf; this.buf = new Float32Array(c.length); this.fill = 0; this.feed(c) }
         }
         pos -= data.length;
+        this.onLevel && this.onLevel(Math.sqrt(e / Math.max(1, data.length / ratio)));
       };
       src.connect(this.node);
     }
 
-    feed(chunk) {   // runs chunks strictly in order
+    // one chunk of 16 kHz audio (also usable from tests / native bridges)
+    feed(chunk) {
       this.busy = this.busy.then(async () => {
-        const m = this.meta;
+        if (!this.running && this.ctx) return;
+        const m = this.meta, ort = root.ort, t0 = performance.now();
         const out = await this.sess.run({ chunk: new ort.Tensor('float32', chunk, [1, m.chunk_samples]), ...this.state });
         this.state = { audio_cache: out.audio_cache_out, att_cache: out.att_cache_out, conv_cache: out.conv_cache_out, offset: out.offset_out };
+        this.lastMs = performance.now() - t0;
+        if (!this.tracker) return;
         const evs = this.tracker.push(out.logprobs.data, m.vocab.length);
-        for (const e of evs) this.onWord({ ...e, globalWord: this.target.glob[e.word] });
-      });
+        if (evs.length && this.onWords) this.onWords(evs);
+      }).catch(err => { this.onError && this.onError(err) });
+      return this.busy;
     }
 
     stop() {
-      try { this.node && this.node.disconnect(); this.stream && this.stream.getTracks().forEach(t => t.stop()); this.ctx && this.ctx.close(); } catch (_) {}
+      this.running = false;
+      try { this.node && this.node.disconnect(); this.stream && this.stream.getTracks().forEach(t => t.stop()); this.ctx && this.ctx.close() } catch (_) {}
+      this.node = this.stream = this.ctx = null;
     }
   }
 
