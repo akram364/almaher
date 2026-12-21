@@ -297,12 +297,13 @@ body.focus .lines{line-height:var(--flh,2.05)}
 .fzb{display:none}
 #frame.tm .flow{font-size:calc(clamp(28px,7.4vw,42px)*var(--qs));line-height:2.25;text-align:justify;text-align-last:right}
 #frame.tm .flowwrap .sh{font-size:calc(clamp(24px,6vw,32px)*var(--qs))}
-#frame.tm .w{transition:color .5s ease,background-color .5s ease}
-#frame.tm .w.h{color:transparent;background:none;border-bottom-color:transparent}
+#frame.tm .w{transition:color .5s ease,background-color .5s ease,border-color .5s ease}
+#frame.tm .w.h{color:transparent;background:none;border-bottom:2px solid rgba(197,155,39,.75);border-radius:0}
 #frame.tm .w.ok{background:none;color:var(--qtx)}
 #frame.tm .w.hn{background:none;color:var(--goldt)}
 #frame.tm .w.fx{background:none;color:var(--warn)}
-#frame.tm .w.cur{outline:0;box-shadow:inset 0 -3px 0 var(--gold);border-radius:0}
+#frame.tm .w.cur{outline:0;border-bottom-color:var(--em);border-bottom-width:3px;box-shadow:none;border-radius:0}
+:root.dark #frame.tm .w.cur{border-bottom-color:#6EE7B7}
 #frame.tm .w.pop{animation:fi .55s ease-out}
 @keyframes fi{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
 body.focus .fzb{display:inline-flex}
