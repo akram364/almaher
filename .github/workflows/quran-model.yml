@@ -79,7 +79,7 @@ jobs:
 
       - name: Try it on recited ayat
         run: |
-          CLI=$(ls build/bin | grep -E '^(whisper-cli|main)$' | head -1)
+          CLI=whisper-cli; [ -x build/bin/whisper-cli ] || CLI=main
           : > test.txt
           for a in 001002 112001; do
             curl -sfL -o "$a.mp3" "https://everyayah.com/data/Alafasy_128kbps/$a.mp3"
