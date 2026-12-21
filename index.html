@@ -491,10 +491,10 @@ body.mv .ribbon,body.focus .ribbon{display:none}
 /* opening pages (al-Fatiha, start of al-Baqarah): ornamented page, text inside the circle */
 body.mv #frame.opn,body.focus #frame.opn{background-color:var(--page);background-image:var(--orn);background-size:100% 100%;padding:0}
 body.mv #frame.opn .ph,body.focus #frame.opn .ph,body.mv #frame.opn .pf,body.focus #frame.opn .pf{display:none!important}
-body.mv #frame.opn .lines,body.focus #frame.opn .lines{position:absolute;z-index:1;top:calc(var(--ph)*.33);height:calc(var(--ph)*.34);left:calc(var(--pw)*.12);width:calc(var(--pw)*.52);display:flex;flex-direction:column;justify-content:center}
-body.mv #frame.opn.pev .lines,body.focus #frame.opn.pev .lines{left:calc(var(--pw)*.36)}
-body.mv #frame.opn .lines .sh,body.focus #frame.opn .lines .sh{position:absolute;top:calc(var(--ph)*-.1065);left:calc(var(--pw)*.1115);width:calc(var(--pw)*.3056);height:calc(var(--ph)*.0477);background:none!important;margin:0;font-size:calc(var(--pw)*.05)}
-body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc(var(--pw)*.103)}
+body.mv #frame.opn .lines,body.focus #frame.opn .lines{position:absolute;z-index:1;top:calc(var(--ph)*.33);height:calc(var(--ph)*.34);left:calc(var(--pw)*.14);width:calc(var(--pw)*.48);display:flex;flex-direction:column;justify-content:center}
+body.mv #frame.opn.pev .lines,body.focus #frame.opn.pev .lines{left:calc(var(--pw)*.38)}
+body.mv #frame.opn .lines .sh,body.focus #frame.opn .lines .sh{position:absolute;top:calc(var(--ph)*-.1065);left:calc(var(--pw)*.0915);width:calc(var(--pw)*.3056);height:calc(var(--ph)*.0477);background:none!important;margin:0;font-size:calc(var(--pw)*.05)}
+body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc(var(--pw)*.083)}
 #frame.opn .sh span{color:#0F4A33!important;font-size:.9em!important}
 /* ayah popup */
 .apop{position:fixed;z-index:55;display:flex;gap:10px;padding:10px 12px;border-radius:18px;background:#E6E3C6;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -755,7 +755,7 @@ function build(){
 let fitRaf=0;
 function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.contains('mv'),R=document.documentElement.style;
   if(foc)R.setProperty('--dockh',$('testDock').offsetHeight+'px');
-  if(foc||mv){const ah=innerHeight-(foc?$('testDock').offsetHeight:0);let pw=innerWidth,ph=pw/.6436;if(ph>ah*.98){ph=ah*.98;pw=ph*.6436}R.setProperty('--pw',pw.toFixed(1)+'px');R.setProperty('--ph',ph.toFixed(1)+'px')}
+  if(foc||mv){const ah=innerHeight-(foc?$('testDock').offsetHeight:0);let pw=document.documentElement.clientWidth||innerWidth,ph=pw/.6436;if(ph>ah*.98){ph=ah*.98;pw=ph*.6436}R.setProperty('--pw',pw.toFixed(1)+'px');R.setProperty('--ph',ph.toFixed(1)+'px')}
   const L=$('lines');if(!L||!L.clientWidth){bands();return}
   L.style.removeProperty('--flh');L.style.fontSize='30px';L.classList.add('meas');let mx=1;const ws=[];L.querySelectorAll('.ln').forEach(x=>{const w=x.getBoundingClientRect().width;ws.push([x,w]);mx=Math.max(mx,w)});L.classList.remove('meas');
   ws.forEach(([x,w])=>x.classList.toggle('short',w<mx*.62));
