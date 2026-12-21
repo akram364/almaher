@@ -798,6 +798,7 @@ function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.cont
       const fm=L.classList.contains('qg')?.78:1.3;
       if(fl<fm){f=hav/(n*fm);L.style.fontSize=f.toFixed(2)+'px';fl=fm}L.style.setProperty('--flh',fl.toFixed(3));
       for(let k=0;k<3&&L.scrollHeight>hav+1;k++){const q=hav/L.scrollHeight;f*=q;fl=Math.max(fm,fl*Math.sqrt(q));L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',fl.toFixed(3))}
+      if(/dbg/.test(location.search))$('pct')&&console.log('fit',f,fl,mx,L.clientWidth,hav,L.scrollHeight),window.__fit=[f.toFixed(1),fl.toFixed(2),mx.toFixed(0),L.clientWidth,hav,L.scrollHeight].join(' ');
       if(qs<.999){f*=qs;L.style.fontSize=f.toFixed(2)+'px';L.style.setProperty('--flh',Math.min(3.2,hav/(n*f)).toFixed(3))}}}
   bands()}
 let selA=0;
@@ -812,6 +813,7 @@ function bands(){const fr=$('frame');if(!fr)return;fr.querySelectorAll('.hlb').f
     d.style.cssText=`left:${(l-fb.left-fs*.15).toFixed(1)}px;width:${(r-l+fs*.3).toFixed(1)}px;top:${(lr.top-fb.top+(lr.height-h)/2).toFixed(1)}px;height:${h.toFixed(1)}px`;fr.appendChild(d)})}
 function showPop(i){const g=W[i]&&W[i].g;if(!g)return;selA=g;bands();const el=$('frame').querySelector(`.w[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),P=$('apop');P.hidden=false;
   const pw=P.offsetWidth,pH=P.offsetHeight;let x=Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2)),y=r.bottom+10;if(y+pH>innerHeight-8)y=r.top-pH-10;P.style.left=x+'px';P.style.top=y+'px'}
+if(/dbg/.test(location.search))setInterval(()=>{let d=document.getElementById('dbgx');if(!d){d=document.createElement('div');d.id='dbgx';d.style.cssText='position:fixed;bottom:60px;left:0;background:#000;color:#0f0;font:12px monospace;z-index:9999;padding:2px';document.body.appendChild(d)}d.textContent=window.__fit||''},1000);
 function hidePop(){if($('apop').hidden&&!selA)return;$('apop').hidden=true;selA=0;bands()}
 let fHist=false,subHist=false,ignorePop=false;
 addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}const B=document.body.classList;
