@@ -61,6 +61,15 @@ jobs:
               torch.save(m.state_dict(), "hf/pytorch_model.bin")
           PY
           mkdir -p out
+          # The fine-tuned config's max_length (225) is the generation limit, not the decoder's
+          # context (448); the converter would write the wrong one and whisper.cpp couldn't load it.
+          python - <<'PY'
+          import json
+          c = json.load(open("hf/config.json"))
+          print("max_length", c.get("max_length"), "max_target_positions", c.get("max_target_positions"))
+          c["max_length"] = c["max_target_positions"]
+          json.dump(c, open("hf/config.json", "w"), indent=2)
+          PY
           python whisper.cpp/models/convert-h5-to-ggml.py hf openai-whisper out
           ls -la out
 
@@ -89,7 +98,7 @@ jobs:
               t0=$(date +%s.%N)
               txt=$(./build/bin/$CLI -m "$m" -f "$a.wav" -l ar -nt -np -t 4 2>err.txt | tr -s ' \n' ' ') || true
               t1=$(date +%s.%N)
-              [ -n "$txt" ] || txt="(no text) $(tail -3 err.txt | tr '\n' ' ')"
+              [ -n "$txt" ] || txt="(no text) $(grep -iE 'error|fail|mismatch|unknown|wrong' err.txt | head -5 | tr '\n' ' ')"
               printf 'ayah %s %s (%.1fs): %s\n' "$a" "$m" "$(echo "$t1 - $t0" | bc)" "$txt" | tee -a test.txt
             done
           done
