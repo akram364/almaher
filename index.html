@@ -421,7 +421,9 @@ body.pg-test,body.focus{--bg:#FAF6EE;--card:#FFFDF8;--soft:#F3EAD8;--bd:#E6DCC6;
 /* match the reference page (Madinah mushaf app screenshot, p.394) on a 412px-wide phone such as the Infinix Note 50 */
 :root:not(.dark),:root:not(.dark) body.pg-test,:root:not(.dark) body.focus{--page:#F5EFDF;--qtx:#000;--qink:#000}
 :root:not(.dark) .mk{color:#000}
-body.mv .mushaf,body.focus .mushaf{padding-inline:4.7vw}
+body.mv .mushaf,body.focus .mushaf{padding-inline:10vw}
+body.mv .mushaf{padding-top:calc(4vh + env(safe-area-inset-top));padding-bottom:calc(2.5vh + env(safe-area-inset-bottom))}
+body.focus .mushaf{padding-top:calc(4vh + env(safe-area-inset-top));padding-bottom:1.5vh}
 body.mv .mushaf .ph,body.focus .mushaf .ph{border-bottom:0;font-size:13.5px;padding-bottom:2px;margin-bottom:2px}
 body.mv .mushaf .ph span:nth-child(2),body.focus .mushaf .ph span:nth-child(2){display:none}
 :root:not(.dark) body.mv .mushaf .ph span,:root:not(.dark) body.focus .mushaf .ph span{color:#1a1a1a}
