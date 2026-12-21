@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,8 +25,11 @@ import java.util.Locale;
  * passes the text to the page through the same calls the web app already expects:
  * nativeState(), nativeSpeech(), nativeLevel() and nativeReady().
  *
- * Android's recogniser stops after each pause, so it is restarted until the user presses stop,
- * and the text of every round is joined into one running transcript.
+ * On Android 13+ one long "segmented" session is asked for, so the recogniser keeps listening
+ * through pauses. Where the phone's recogniser doesn't offer that, it stops after each pause and
+ * is restarted until the user presses stop; the text of every round is joined into one running
+ * transcript. The recogniser's start/stop beeps are muted while listening, and updates to the
+ * page are throttled so the page stays smooth.
  * All methods run on the main thread.
  */
 final class SpeechBridge implements RecognitionListener {
@@ -34,6 +39,11 @@ final class SpeechBridge implements RecognitionListener {
     static final int PERMISSION_REQUEST = 41;
     private static final String LANG = "ar-SA";
     private static final int MAX_ERRORS = 4;
+    private static final long EMIT_EVERY_MS = 120;
+    private static final long LEVEL_EVERY_MS = 160;
+    /** Sounds muted while listening: the recogniser's beeps play on one of these, depending on the phone. */
+    private static final int[] BEEP_STREAMS = {
+            AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM};
 
     private final Activity activity;
     private final Js js;
@@ -48,10 +58,23 @@ final class SpeechBridge implements RecognitionListener {
     private String partial = "";
     private int errors;
     private long lastLevel;
+    private boolean segmented = Build.VERSION.SDK_INT >= 33;
+    private boolean everReady;
+    private long lastEmit;
+    private boolean emitPending;
+    private String lastEmitted = "";
+    private final AudioManager audio;
+    private final boolean[] mutedByUs = new boolean[BEEP_STREAMS.length];
+    private final Runnable emitNow = () -> {
+        emitPending = false;
+        emit(true);
+    };
+    private final Runnable unmuteLater = this::unmuteBeeps;
 
     SpeechBridge(Activity activity, Js js) {
         this.activity = activity;
         this.js = js;
+        this.audio = (AudioManager) activity.getSystemService(Activity.AUDIO_SERVICE);
     }
 
     boolean available() {
@@ -96,6 +119,7 @@ final class SpeechBridge implements RecognitionListener {
         stopping = true;
         handler.removeCallbacksAndMessages(null);
         state("finishing", null);
+        emit(true);
         try {
             if (recognizer != null) recognizer.stopListening();
         } catch (Exception ignored) {
@@ -110,6 +134,7 @@ final class SpeechBridge implements RecognitionListener {
         stopping = false;
         handler.removeCallbacksAndMessages(null);
         cancelRecognizer();
+        unmuteBeeps();
         state("idle", null);
     }
 
@@ -117,6 +142,7 @@ final class SpeechBridge implements RecognitionListener {
         active = false;
         stopping = false;
         handler.removeCallbacksAndMessages(null);
+        unmuteBeeps();
         if (recognizer != null) {
             try {
                 recognizer.destroy();
@@ -133,6 +159,9 @@ final class SpeechBridge implements RecognitionListener {
         finals = "";
         partial = "";
         errors = 0;
+        lastEmitted = "";
+        handler.removeCallbacks(unmuteLater);
+        muteBeeps();
         listen();
     }
 
@@ -153,7 +182,13 @@ final class SpeechBridge implements RecognitionListener {
         // Ask for longer pauses before a round ends (not every phone honours these).
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        if (segmented) {
+            // One long session that keeps listening through pauses (ends on stop, or after 10 minutes).
+            i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS);
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 600000L);
+        } else {
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        }
         try {
             recognizer.startListening(i);
         } catch (Exception e) {
@@ -166,7 +201,36 @@ final class SpeechBridge implements RecognitionListener {
         stopping = false;
         handler.removeCallbacksAndMessages(null);
         cancelRecognizer();
+        // Unmute a moment later, so the recogniser's closing beep stays silent too.
+        handler.postDelayed(unmuteLater, 700);
         state("idle", null);
+    }
+
+    private void muteBeeps() {
+        if (audio == null) return;
+        for (int k = 0; k < BEEP_STREAMS.length; k++) {
+            if (mutedByUs[k]) continue;
+            try {
+                if (audio.isStreamMute(BEEP_STREAMS[k])) continue;
+                audio.adjustStreamVolume(BEEP_STREAMS[k], AudioManager.ADJUST_MUTE, 0);
+                mutedByUs[k] = true;
+            } catch (Exception ignored) {
+                // Some phones don't allow muting a stream (e.g. in Do Not Disturb); the beep stays there.
+            }
+        }
+    }
+
+    private void unmuteBeeps() {
+        handler.removeCallbacks(unmuteLater);
+        if (audio == null) return;
+        for (int k = 0; k < BEEP_STREAMS.length; k++) {
+            if (!mutedByUs[k]) continue;
+            mutedByUs[k] = false;
+            try {
+                audio.adjustStreamVolume(BEEP_STREAMS[k], AudioManager.ADJUST_UNMUTE, 0);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void cancelRecognizer() {
@@ -181,6 +245,7 @@ final class SpeechBridge implements RecognitionListener {
         cancelRecognizer();
         if (errors >= MAX_ERRORS) {
             active = false;
+            unmuteBeeps();
             state("error", activity.getString(messageRes));
             return;
         }
@@ -194,8 +259,23 @@ final class SpeechBridge implements RecognitionListener {
         }
     }
 
-    private void emit() {
-        js.run("window.nativeSpeech&&window.nativeSpeech(" + JSONObject.quote(join(finals, partial)) + ")");
+    /** Sends the running transcript to the page; partial updates at most every 120 ms. */
+    private void emit(boolean now) {
+        String text = join(finals, partial);
+        if (text.equals(lastEmitted)) return;
+        long t = SystemClock.uptimeMillis();
+        if (!now && t - lastEmit < EMIT_EVERY_MS) {
+            if (!emitPending) {
+                emitPending = true;
+                handler.postDelayed(emitNow, EMIT_EVERY_MS - (t - lastEmit));
+            }
+            return;
+        }
+        handler.removeCallbacks(emitNow);
+        emitPending = false;
+        lastEmit = t;
+        lastEmitted = text;
+        js.run("window.nativeSpeech&&window.nativeSpeech(" + JSONObject.quote(text) + ")");
     }
 
     private void state(String st, String msg) {
@@ -221,6 +301,7 @@ final class SpeechBridge implements RecognitionListener {
 
     @Override
     public void onReadyForSpeech(Bundle params) {
+        everReady = true;
         if (active && !announced) {
             announced = true;
             state("listening", null);
@@ -235,7 +316,7 @@ final class SpeechBridge implements RecognitionListener {
     public void onRmsChanged(float db) {
         if (!active) return;
         long now = SystemClock.uptimeMillis();
-        if (now - lastLevel < 90) return;
+        if (now - lastLevel < LEVEL_EVERY_MS) return;
         lastLevel = now;
         float level = Math.max(0f, Math.min(1f, (db + 2f) / 12f)) * 0.24f;
         js.run(String.format(Locale.ROOT, "window.nativeLevel&&window.nativeLevel(%.4f,0)", level));
@@ -253,11 +334,18 @@ final class SpeechBridge implements RecognitionListener {
     public void onError(int error) {
         if (stopping) {
             commitPartial();
-            emit();
+            emit(true);
             finishStop();
             return;
         }
         if (!active) return;
+        if (segmented && !everReady && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+            // This phone's recogniser didn't take the long-session request: use the classic restart loop.
+            segmented = false;
+            cancelRecognizer();
+            handler.postDelayed(this::listen, 30);
+            return;
+        }
         switch (error) {
             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
                 active = false;
@@ -268,8 +356,8 @@ final class SpeechBridge implements RecognitionListener {
             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
                 // A pause in the recitation: keep what was heard and listen again.
                 commitPartial();
-                emit();
-                handler.postDelayed(this::listen, 60);
+                emit(true);
+                handler.postDelayed(this::listen, 30);
                 return;
             case 12: // ERROR_LANGUAGE_NOT_SUPPORTED (Android 12+)
             case 13: // ERROR_LANGUAGE_UNAVAILABLE (Android 12+)
@@ -289,11 +377,11 @@ final class SpeechBridge implements RecognitionListener {
         partial = "";
         if (!text.isEmpty()) finals = join(finals, text);
         errors = 0;
-        emit();
+        emit(true);
         if (stopping) {
             finishStop();
         } else if (active) {
-            handler.postDelayed(this::listen, 60);
+            handler.postDelayed(this::listen, 30);
         }
     }
 
@@ -302,10 +390,32 @@ final class SpeechBridge implements RecognitionListener {
         String text = best(partialResults);
         if (text.isEmpty()) return;
         partial = text;
-        emit();
+        emit(false);
     }
 
     @Override
     public void onEvent(int eventType, Bundle params) {
+    }
+
+    /** Android 13+: one piece of a long session; the session keeps listening. */
+    @Override
+    public void onSegmentResults(Bundle segmentResults) {
+        String text = best(segmentResults);
+        partial = "";
+        if (!text.isEmpty()) finals = join(finals, text);
+        errors = 0;
+        emit(true);
+    }
+
+    /** Android 13+: the long session ended (after stop, or after its time limit). */
+    @Override
+    public void onEndOfSegmentedSession() {
+        commitPartial();
+        emit(true);
+        if (stopping) {
+            finishStop();
+        } else if (active) {
+            handler.postDelayed(this::listen, 30);
+        }
     }
 }
