@@ -358,10 +358,10 @@ body.mv .toasts{top:calc(64px + env(safe-area-inset-top))}
 /* home: a few tiles, details in sub pages */
 .ic-stop{display:none}.mic.on .ic-mic,.fab.on .ic-mic{display:none}.mic.on .ic-stop,.fab.on .ic-stop{display:block}
 .subbar{display:none}
-body:not(.pg-home):not(.mv):not(.focus) .subbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:10px;background:var(--hdr);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));box-shadow:0 4px 14px rgba(0,0,0,.12)}
+body:not(.pg-home):not(.pg-set):not(.pg-pick):not(.mv):not(.focus) .subbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:10px;background:var(--hdr);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .subbar b{font-size:16px;font-weight:800}
-body:not(.pg-home) .top{display:none}
-body:not(.pg-home) #home,body:not(.pg-set) #setCard{display:none!important}
+body:not(.pg-home):not(.pg-set):not(.pg-pick) .top{display:none}
+body:not(.pg-home):not(.pg-set):not(.pg-pick) #home,body:not(.pg-set) #setCard{display:none!important}
 body.mv :is(#home,#setCard),body.focus :is(#home,#setCard),body:not(.pg-test) .fab{display:none!important}
 body.pg-home:not(.mv):not(.focus) :is(#navCard,#testDock,#sess,.mushaf,.cred),body.pg-set:not(.mv):not(.focus) :is(#navCard,#testDock,#sess,.mushaf,.cred){display:none!important}
 body.pg-home:not(.mv):not(.playing) #bar,body.pg-set:not(.mv) #bar,body.pg-test:not(.mv) #bar{display:none}
@@ -516,9 +516,44 @@ body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc
 .apop button{width:52px;height:52px;border-radius:50%;border:0;background:#A3B38B;color:#fff;display:grid;place-items:center}
 .apop button svg{width:26px;height:26px}
 :root.dark .apop{background:#2A3324}:root.dark .apop button{background:#5E7550}
+
+/* ===== v29: opening screen + home as windows / pop-up sheets ===== */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 40%,#1B5A47 0%,#0F3A2E 55%,#082219 100%);color:#F4E3B2;transition:opacity .6s ease,visibility .6s;cursor:pointer}
+#splash.out{opacity:0;visibility:hidden}
+#splash .spin{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;animation:spIn .9s ease both}
+#splash .sporn{position:absolute;top:50%;left:50%;width:min(92vw,430px);height:min(92vw,430px);transform:translate(-50%,-62%);animation:spRot 40s linear infinite}
+#splash .sptitle{position:relative;margin:0;font-family:Hafs,"Amiri Quran",Amiri,serif;font-weight:400;font-size:clamp(44px,13vw,72px);line-height:1.6;color:#F1D48A;text-shadow:0 2px 0 rgba(0,0,0,.25),0 0 24px rgba(241,212,138,.25)}
+#splash .sprule{position:relative;display:flex;align-items:center;gap:10px;margin-top:min(26vw,120px);color:#D9B35A;font-size:12px}
+#splash .sprule i{display:block;width:64px;height:1px;background:linear-gradient(90deg,transparent,#D9B35A,transparent)}
+#splash .spdua{position:relative;margin:10px 0 0;font-family:Amiri,"Amiri Quran",serif;font-size:clamp(18px,5vw,24px);color:#F4E3B2;letter-spacing:.2px}
+@keyframes spIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes spRot{to{transform:translate(-50%,-62%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#splash .sporn,#splash .spin{animation:none}}
+/* home: icons and short labels only */
+.tile small{display:none}
+.tile{min-height:0;align-items:center;text-align:center;justify-content:center;gap:8px;padding:18px 10px}
+.tile i{width:48px;height:48px;border-radius:16px;margin:0}.tile i svg{width:24px;height:24px}
+.tiles{grid-template-columns:repeat(3,1fr)}
+@media(max-width:360px){.tiles{grid-template-columns:1fr 1fr}}
+body.pg-home #tagline,body.pg-home .kh>span{display:none}
+/* pick and settings open as pop-up sheets over the home screen */
+.sheetbg{display:none;position:fixed;inset:0;z-index:60;background:rgba(6,20,15,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:fadeIn .2s ease}
+.shh{display:none;align-items:center;justify-content:space-between;margin:-4px 0 10px}
+.shh b{font-size:16px;font-weight:800;color:var(--ink)}
+.shx{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--soft);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center}
+body.pg-set:not(.mv):not(.focus) .sheetbg,body.pg-pick:not(.mv):not(.focus) .sheetbg{display:block}
+body.pg-set:not(.mv):not(.focus) #setCard,body.pg-pick:not(.mv):not(.focus) #navCard{position:fixed;left:0;right:0;bottom:0;z-index:61;margin:0 auto;max-width:640px;max-height:86vh;overflow:auto;border-radius:24px 24px 0 0;padding:26px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px -12px rgba(0,0,0,.35);animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
+body.pg-set:not(.mv):not(.focus) #setCard::before,body.pg-pick:not(.mv):not(.focus) #navCard::before{content:"";position:absolute;top:9px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:9px;background:var(--bd2)}
+body.pg-set:not(.mv):not(.focus) #setCard .shh,body.pg-pick:not(.mv):not(.focus) #navCard .shh{display:flex}
+body.pg-pick:not(.mv):not(.focus) :is(.mushaf,.cred,#testDock,#sess){display:none!important}
+body.pg-pick:not(.mv):not(.playing) #bar{display:none}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body class="pg-home">
+<div id="splash" aria-hidden="true"><div class="spin"><svg class="sporn" viewBox="-200 -200 400 400" aria-hidden="true"><circle r="190" fill="none" stroke="#D9B35A" stroke-width="1.2" stroke-dasharray="2 7" opacity=".7"/><circle r="176" fill="none" stroke="#D9B35A" stroke-width=".8" opacity=".5"/><g transform="rotate(0)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(30)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(60)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(90)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(120)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(150)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(180)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(210)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(240)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(270)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(300)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><g transform="rotate(330)"><path d="M0 -176 L9 -158 L0 -140 L-9 -158Z" fill="#D9B35A" opacity=".85"/><circle cy="-128" r="2.6" fill="#D9B35A" opacity=".7"/></g><rect x="-118" y="-118" width="236" height="236" transform="rotate(0)" fill="none" stroke="#D9B35A" stroke-width="1.6"/><rect x="-118" y="-118" width="236" height="236" transform="rotate(45)" fill="none" stroke="#D9B35A" stroke-width="1.6"/><rect x="-104" y="-104" width="208" height="208" transform="rotate(0)" fill="rgba(217,179,90,.06)" stroke="#D9B35A" stroke-width="0.7"/><rect x="-104" y="-104" width="208" height="208" transform="rotate(45)" fill="rgba(217,179,90,.06)" stroke="#D9B35A" stroke-width="0.7"/><circle r="96" fill="rgba(10,40,31,.55)" stroke="#D9B35A" stroke-width="1.4"/><circle r="88" fill="none" stroke="#D9B35A" stroke-width=".7" stroke-dasharray="1 4"/><g transform="rotate(0)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(45)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(90)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(135)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(180)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(225)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(270)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g><g transform="rotate(315)"><path d="M0 -118 C10 -108 10 -100 0 -96 C-10 -100 -10 -108 0 -118Z" fill="#D9B35A"/></g></svg><h2 class="sptitle">القرآن الكريم</h2><div class="sprule"><i></i><span>✦</span><i></i></div><p class="spdua">أسألكم الدعاء لوالدي</p></div></div>
+<script>(function(){var s=document.getElementById('splash'),t=0;function h(){if(t)return;t=1;s.classList.add('out');setTimeout(function(){s.remove()},700)}s.addEventListener('click',h);setTimeout(h,2600)})()</script>
 <header class="top">
   <div class="tin">
     <div class="r1">
@@ -563,12 +598,15 @@ body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc
       <button class="tile" id="tSet"><i><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.6c1.8.4 1.8 3 0 3.4a1.7 1.7 0 00-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 001-2.6c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></i><b>الإعدادات</b><small>القارئ والخط والوضع الليلي</small></button>
     </div>
   </section>
+  <div class="sheetbg" id="sheetBg"></div>
   <section class="card" id="setCard" aria-label="الإعدادات">
+    <div class="shh"><b>الإعدادات</b><button class="shx" data-close aria-label="إغلاق">×</button></div>
     <label class="srow" id="recRow"><span>القارئ</span><select class="fld" id="reciter"><option value="ar.husary">محمود خليل الحصري</option><option value="ar.minshawi">محمد صديق المنشاوي</option><option value="islam-sobhi">إسلام صبحي</option></select></label>
     <div class="srow"><span>حجم الخط</span><div class="seg sm"><button id="fMinusS" aria-label="تصغير الخط">أ-</button><button id="fPlusS" aria-label="تكبير الخط">أ+</button></div></div>
     <div class="srow"><span>الوضع الليلي</span><button class="ob" id="themeBtn2">تبديل</button></div>
   </section>
   <section class="card" id="navCard" aria-label="التنقل في المصحف">
+    <div class="shh"><b>السور والصفحات</b><button class="shx" data-close aria-label="إغلاق">×</button></div>
     <div class="g" id="pgRow">
       <div class="c4"><span class="lbl">رقم الصفحة (١ - ٦٠٤)</span><div class="pgc"><button class="nb" id="pPrev">السابقة</button><input class="fld" id="pNum" type="number" min="1" max="604" value="1" inputmode="numeric" aria-label="رقم الصفحة"><button class="nb" id="pNext">التالية</button></div></div>
       <label class="c2 mh2"><span class="lbl">الجزء</span><select class="fld" id="juz"></select></label>
@@ -843,8 +881,9 @@ const PT={pick:'السور والصفحات',test:'الحفظ والتسميع',
 function showPage(p,fromPop){const B=document.body.classList;['home','pick','test','set'].forEach(x=>B.toggle('pg-'+x,x===p));
   if(p!=='home'&&!subHist&&!IN_CLAUDE){try{history.pushState({s:1},'');subHist=true}catch{}}
   if(p==='home'&&subHist&&!fromPop){subHist=false;ignorePop=true;try{history.back()}catch{ignorePop=false}}
-  $('subTitle').textContent=PT[p]||'';if(p!=='test')stopListening();scrollTo(0,0);requestAnimationFrame(fit)}
+  $('subTitle').textContent=PT[p]||'';if(p!=='test')stopListening();if(p!=='set'&&p!=='pick')scrollTo(0,0);requestAnimationFrame(fit)}
 $('subBack').onclick=()=>showPage('home');
+$('sheetBg').onclick=()=>showPage('home');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>showPage('home'));
 $('apPlay').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)playFrom(g)};
 $('apBm').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)setBm(g)};
 document.addEventListener('click',e=>{if(!e.target.closest('#apop')&&!e.target.closest('#frame .w'))hidePop()},true);
