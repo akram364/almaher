@@ -502,7 +502,7 @@ body.mv .ribbon,body.focus .ribbon{display:none}
 body.bigq #frame{height:auto!important;min-height:var(--ph);overflow:visible!important;padding-bottom:calc(var(--ph)*.1)!important}
 body.bigq #frame .lines{height:auto!important;text-align:justify;text-align-last:center;line-height:2.15}
 body.bigq #frame .lines .ln{display:inline;white-space:normal;min-height:0}
-body.bigq #frame .lines .ln>span{margin-inline-end:.24em}
+body.bigq #frame .lines .ln>span{margin-inline-end:.24em;display:inline-block}
 body.bigq #frame .lines .sh,body.bigq #frame .lines .bas{display:block;height:auto;line-height:2.15}
 body.mv #frame.opn,body.focus #frame.opn{background-color:var(--page);background-image:var(--orn);background-size:100% 100%;padding:0}
 body.mv #frame.opn .ph,body.focus #frame.opn .ph,body.mv #frame.opn .pf,body.focus #frame.opn .pf{display:none!important}
@@ -754,8 +754,8 @@ function words(x,y){let h='';
     W.push({t:H.w[i],r:H.r[i]||H.w[i],g:A+1,k:i-H.as[A]});if(i===H.as[A]&&$('first').checked)hints.add(idx);
     h+=`<span class="w" data-i="${idx}" data-a="${A+1}" data-k="${i}">${QG?QG.g[i-QG.w0]:(m.b?m.b+' ':'')+esc(H.w[i])+(m.a||'')}</span>`;
     const last=A+1<H.as.length?H.as[A+1]-1:H.w.length-1;
-    if(i===last)h+=` <span class="mk" data-a="${A+1}">${QG?QG.e[QG.ei++]||'':'۝'+ar(AY[A+1].a)}</span>`;
-    h+=' '}
+    if(i===last)h+=`${QG?'':' '}<span class="mk" data-a="${A+1}">${QG?QG.e[QG.ei++]||'':'۝'+ar(AY[A+1].a)}</span>`;
+    if(!QG)h+=' '}
   return h}
 function flowHTML(w0,w1){const cuts=[w0,...H.ss.filter(v=>v>w0&&v<w1),w1];let h='';
   for(let k=0;k+1<cuts.length;k++){const a=cuts[k],b=cuts[k+1];if(a>=b)continue;const si=H.ss.indexOf(a);if(si>=0){h+=SH(si);if(si!==0&&si!==8)h+=BAS}h+=`<div class="flow">${words(a,b)}</div>`}
