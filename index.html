@@ -491,11 +491,13 @@ body.mv .ribbon,body.focus .ribbon{display:none}
 /* opening pages (al-Fatiha, start of al-Baqarah): ornamented page, text inside the circle */
 #frame.qwait .lines,#frame.qwait .ph .qh{visibility:hidden}
 .lines.qg .w{white-space:nowrap}
+.lines.qg.meas .ln>span{margin-inline-end:0}
 .lines.qg .mk{font-family:inherit;font-size:1em;color:#2F6E4B}
 :root.dark .lines.qg .mk{color:#9FD3B0}
 .qh{font-family:qcfB,Hafs,serif;font-weight:400!important}
 .sh .qh{font-size:1em!important;line-height:1}
-.ph .qh{font-size:1.25em;line-height:1}
+.ph .qh{font-size:1em;line-height:1}
+.ph .qh.qj{font-size:1.6em}
 .bas.qb{font-family:qcf1,Hafs,serif}
 body.bigq #frame{height:auto!important;min-height:var(--ph);overflow:visible!important;padding-bottom:calc(var(--ph)*.1)!important}
 body.bigq #frame .lines{height:auto!important;text-align:justify;text-align-last:center;line-height:2.15}
@@ -766,7 +768,7 @@ function build(){
   clearTimeout(advT);advT=0;if(keepStream){keepStream=false}else{$('vban').hidden=true;fin='';par='';base='';tOff=0}W=[];prevOk=new Set();hints=new Set();known=new Set();forgot=new Set();rev=new Set();$('typed').value='';aIdx=0;
   const g0=ids[0],gN=ids[ids.length-1],sNames=[...new Set(ids.map(g=>AY[g].s))].map(s=>'سورة '+Q[s-1][0]).join(' · ');
   QG=null;if(nav==='page'&&QC&&!QBAD.has(page)){const P=QC.p[page-1];QG={f:P[0],g:P[1].split(' '),e:P[2],ei:0,b:P[3],w0}}
-  let h=`<div class="ph"><span>${esc(sNames)}</span><span>${nav==='page'?'صفحة '+ar(page):'الآيات '+ar(AY[g0].a)+'–'+ar(AY[gN].a)}</span><span>الجزء ${ar(juzOf(g0))}</span>${QG?`<span class="phm"><span class="qh" data-t="الجُزۡءُ ${JZ[juzOf(g0)-1]}">${QC.J[juzOf(g0)-1]}</span></span><span class="phm"><span class="qh" data-t="سُورَةُ ${esc(H.sn[AY[g0].s-1])}">${QC.S[AY[g0].s-1]}</span></span>`:`<span class="phm">الجُزۡءُ ${JZ[juzOf(g0)-1]}</span><span class="phm">سُورَةُ ${esc(H.sn[AY[g0].s-1])}</span>`}</div>`;
+  let h=`<div class="ph"><span>${esc(sNames)}</span><span>${nav==='page'?'صفحة '+ar(page):'الآيات '+ar(AY[g0].a)+'–'+ar(AY[gN].a)}</span><span>الجزء ${ar(juzOf(g0))}</span>${QG?`<span class="phm"><span class="qh qj" data-t="الجُزۡءُ ${JZ[juzOf(g0)-1]}">${QC.J[juzOf(g0)-1]}</span></span><span class="phm"><span class="qh" data-t="سُورَةُ ${esc(H.sn[AY[g0].s-1])}">${QC.S[AY[g0].s-1]}</span></span>`:`<span class="phm">الجُزۡءُ ${JZ[juzOf(g0)-1]}</span><span class="phm">سُورَةُ ${esc(H.sn[AY[g0].s-1])}</span>`}</div>`;
   if(nav==='page'){
     const L=QG&&QC.L[page]?[...H.ls.filter(v=>v<w0),...QC.L[page],...H.ls.filter(v=>v>=w1)]:H.ls,l0=lb(L,w0),l1=lb(L,w1);h+=`<div class="lines${page<=2?' ctr':''}${QG?' qg':''}" id="lines"${QG?` style="font-family:qcf${QG.f},Hafs,serif"`:''}>`;
     for(let li=l0;li<l1;li++){const x=L[li],y=Math.min(li+1<L.length?L[li+1]:H.w.length,w1);
