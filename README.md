@@ -7,6 +7,7 @@
 ## تنزيل التطبيق على الهاتف
 
 صفحة الإصدارات: https://github.com/akram364/almaher/releases/latest
+رابط مباشر للملف: https://github.com/akram364/almaher/releases/latest/download/almaher.apk
 نزّل `almaher.apk` وافتحه. أندرويد راح يطلب السماح بتنصيب التطبيقات من هذا المصدر؛ اسمح به مرة وحدة.
 
 ## كيف ينبني ملف APK
