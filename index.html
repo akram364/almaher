@@ -383,6 +383,9 @@ body.pg-home .wrap,body.pg-set .wrap{padding-bottom:24px}
 .tile i svg{width:20px;height:20px}
 .tile b{font-size:14.5px;font-weight:800;color:var(--ink)}
 .tile small{font-size:12px;color:var(--mute);line-height:1.4}
+.hinst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:14px;border:1px dashed rgba(197,155,39,.7);background:var(--soft);color:var(--emt);font-weight:800;font-size:13.5px}
+.hinst svg{width:18px;height:18px}
+:root.dark .hinst{color:var(--golds)}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--bd);font-weight:700;font-size:14px}
 .srow:first-child{border-top:0;padding-top:0}
 .srow select.fld{width:auto;max-width:62%}
@@ -460,6 +463,7 @@ body.focus #fsBtn{background:var(--soft);color:var(--bad);border-color:transpare
 <main class="wrap">
   <section class="hm" id="home" aria-label="الرئيسية">
     <button class="hcont" id="hCont"><span class="hci"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></span><span class="hct"><b>كمّل القراءة</b><small id="hmSub">…</small></span><span class="hcgo">‹</span></button>
+    <button class="hinst" id="hInst" hidden><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>ثبّت الماهر كتطبيق حتى يفتح بلا شريط العنوان</button>
     <div class="tiles">
       <button class="tile" id="tListen"><i><svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><b>استمع للقارئ</b><small>تلاوة مع تضليل الآية</small></button>
       <button class="tile" id="tTest"><i><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg></i><b>الحفظ والتسميع</b><small>سمّع الصفحة من حفظك</small></button>
@@ -709,6 +713,9 @@ $('tPick').onclick=()=>{if(mode==='test'){setMode('read');build()}showPage('pick
 $('tMem').onclick=()=>$('memOpen').click();
 $('tSet').onclick=()=>showPage('set');
 $('themeBtn2').onclick=()=>$('themeBtn').click();
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('hInst').hidden=false});
+addEventListener('appinstalled',()=>{instEv=null;$('hInst').hidden=true});
+$('hInst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch{}instEv=null;$('hInst').hidden=true};
 function turn(d){if(nav!=='page')return;const np=page+d;if(np<1||np>604)return;const was=aPlaying;page=np;build();
   const fr=$('frame');fr.classList.remove('turn-n','turn-p');void fr.offsetWidth;fr.classList.add(d>0?'turn-n':'turn-p');if(was){aRepN=1;playAyah()}}
 document.addEventListener('click',e=>{const B=document.body.classList;if(!B.contains('mv'))return;
