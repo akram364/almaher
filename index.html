@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الماهر — المصحف التفاعلي</title>
 <meta name="claude:search" content="الماهر: مصحف تفاعلي لحفظ القرآن الكريم وتسميعه بصفحات مصحف المدينة الـ604 أو بمقطع من سورة. ثلاثة أوضاع: قراءة، وإخفاء جزئي، وحفظ وتسميع تنكشف فيه الكلمات كلما قُرئت صحيحة بالصوت أو الكتابة أو بزرّي عرفتها ونسيتها، مع نتيجة مفصّلة لكل صفحة وانتقال تلقائي للصفحة التالية ووضع شاشة كاملة للتسميع، وتقدّم الختمة وسجل الصفحات المحفوظة وعلامة شريطية تذكّر بمكان التوقف. صفحة عاجية على طراز مصحف المدينة بعناوين سور مزخرفة، مع وضع ليلي.">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1B4D3E"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#123E33"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>@font-face{font-family:Hafs;src:url(hafs.ttf) format("truetype");font-display:block}</style>
 <style>
 /* VOICE: calm, warm, trustworthy — a well-kept mushaf on a reading desk.
@@ -20,7 +20,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Cairo,Tahoma,Arial,sans-serif;overflow-x:clip;transition:background-color .25s,color .25s}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "IBM Plex Sans Arabic",Cairo,Tahoma,Arial,sans-serif;overflow-x:clip;transition:background-color .25s,color .25s}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -126,7 +126,7 @@ input.fld{text-align:center;font-weight:800}
 .heardw{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--fld);border:1px solid var(--bd)}
 .heardw>b{font-size:12px;color:var(--gold);flex:none;margin-top:4px}
 .heard{flex:1;font-family:Hafs,"Amiri Quran",serif;font-size:20px;line-height:1.7;color:var(--ink2);min-height:1.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.heard.ph{font-family:Cairo,sans-serif;font-size:13px;line-height:1.6}
+.heard.ph{font-family:"IBM Plex Sans Arabic",Cairo,Tahoma,Arial,sans-serif;font-size:13px;line-height:1.6}
 .typed{flex:1;border:1px solid var(--bd2);border-radius:10px;background:var(--card);padding:6px 10px;font-family:Hafs,"Amiri Quran",serif;font-size:20px;resize:none;height:52px;outline:none}
 .typed:focus{border-color:var(--em)}
 .kbd{height:28px;font-size:12px;padding:0 10px;border-radius:9px;background:var(--card);border:1px solid var(--bd2);font-weight:700;margin-inline-start:auto}
@@ -278,8 +278,8 @@ body.focus .lines{line-height:var(--flh,2.05)}
 .mushaf .ph{border-bottom:1px solid rgba(197,155,39,.35);padding-bottom:8px;margin-bottom:10px;font-family:"Amiri Quran",Hafs,serif;font-size:15px;font-weight:400}
 .mushaf .ph span,.mushaf .ph span:nth-child(2),.mushaf .ph span:nth-child(3){background:none;padding:0;color:var(--emt);border-radius:0}
 :root.dark .mushaf .ph span{color:var(--golds)}
-.sh{position:relative;height:1.75em;margin:.15em 0 .05em;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 600 60%22 preserveAspectRatio=%22none%22%3E%3Crect x=%221%22 y=%221%22 width=%22598%22 height=%2258%22 rx=%226%22 fill=%22%231F5B4A%22 stroke=%22%23C59B27%22 stroke-width=%222%22/%3E%3Crect x=%226%22 y=%226%22 width=%22588%22 height=%2248%22 rx=%224%22 fill=%22none%22 stroke=%22%23E9D8A6%22 stroke-width=%221%22/%3E%3Cpath d=%22M120 8H480L520 30L480 52H120L80 30Z%22 fill=%22%23FFFBEF%22 stroke=%22%23C59B27%22 stroke-width=%222%22/%3E%3Cpath d=%22M126 13H474L506 30L474 47H126L94 30Z%22 fill=%22none%22 stroke=%22%23C59B27%22 stroke-width=%221%22 stroke-opacity=%22.7%22/%3E%3Cg fill=%22%23C59B27%22%3E%3Ccircle cx=%2240%22 cy=%2230%22 r=%229%22/%3E%3Ccircle cx=%22560%22 cy=%2230%22 r=%229%22/%3E%3Cpath d=%22M40 16L44 30L40 44L36 30Z%22 fill=%22%23E9D8A6%22/%3E%3Cpath d=%22M560 16L564 30L560 44L556 30Z%22 fill=%22%23E9D8A6%22/%3E%3Ccircle cx=%2262%22 cy=%2230%22 r=%223%22/%3E%3Ccircle cx=%22538%22 cy=%2230%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
-.sh span{color:#1F5B4A;font-size:.72em;font-weight:400}
+.sh{position:relative;height:1.75em;margin:.15em 0 .05em;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 600 60%22 preserveAspectRatio=%22none%22%3E%3Crect x=%221%22 y=%221%22 width=%22598%22 height=%2258%22 rx=%226%22 fill=%22%2315493C%22 stroke=%22%23B98A2A%22 stroke-width=%222%22/%3E%3Crect x=%226%22 y=%226%22 width=%22588%22 height=%2248%22 rx=%224%22 fill=%22none%22 stroke=%22%23E9D8A6%22 stroke-width=%221%22/%3E%3Cpath d=%22M120 8H480L520 30L480 52H120L80 30Z%22 fill=%22%23FFFBEF%22 stroke=%22%23B98A2A%22 stroke-width=%222%22/%3E%3Cpath d=%22M126 13H474L506 30L474 47H126L94 30Z%22 fill=%22none%22 stroke=%22%23B98A2A%22 stroke-width=%221%22 stroke-opacity=%22.7%22/%3E%3Cg fill=%22%23B98A2A%22%3E%3Ccircle cx=%2240%22 cy=%2230%22 r=%229%22/%3E%3Ccircle cx=%22560%22 cy=%2230%22 r=%229%22/%3E%3Cpath d=%22M40 16L44 30L40 44L36 30Z%22 fill=%22%23E9D8A6%22/%3E%3Cpath d=%22M560 16L564 30L560 44L556 30Z%22 fill=%22%23E9D8A6%22/%3E%3Ccircle cx=%2262%22 cy=%2230%22 r=%223%22/%3E%3Ccircle cx=%22538%22 cy=%2230%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+.sh span{color:#15493C;font-size:.72em;font-weight:400}
 .mk{color:#8A6914}
 :root.dark .mk{color:var(--golds)}
 .bas{color:var(--qtx)}
@@ -354,7 +354,7 @@ body.mv .toasts{top:calc(64px + env(safe-area-inset-top))}
 @keyframes tn{from{opacity:.25;transform:translateX(-26px)}to{opacity:1;transform:none}}
 @keyframes tp{from{opacity:.25;transform:translateX(26px)}to{opacity:1;transform:none}}
 
-.pf .pn{min-width:3.2em;padding:.05em .9em;line-height:1.5;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 28%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M12 2H68L78 14L68 26H12L2 14Z%22 fill=%22none%22 stroke=%22%23C59B27%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M15 5H65L72 14L65 23H15L8 14Z%22 fill=%22none%22 stroke=%22%23C59B27%22 stroke-opacity=%22.55%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.pf .pn{min-width:3.2em;padding:.05em .9em;line-height:1.5;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 28%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M12 2H68L78 14L68 26H12L2 14Z%22 fill=%22none%22 stroke=%22%23B98A2A%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M15 5H65L72 14L65 23H15L8 14Z%22 fill=%22none%22 stroke=%22%23B98A2A%22 stroke-opacity=%22.55%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
 /* home: a few tiles, details in sub pages */
 .ic-stop{display:none}.mic.on .ic-mic,.fab.on .ic-mic{display:none}.mic.on .ic-stop,.fab.on .ic-stop{display:block}
 .subbar{display:none}
@@ -390,6 +390,24 @@ body.pg-home .wrap,body.pg-set .wrap{padding-bottom:24px}
 .srow:first-child{border-top:0;padding-top:0}
 .srow select.fld{width:auto;max-width:62%}
 @media(max-width:639px){.hm{margin-inline:8px}#pgRow .mh2{grid-column:span 3}}
+/* v4 palette & type: deeper emerald, warmer gold, printed-page ink */
+:root{--bg:#F6F1E6;--card:#FFFDF7;--soft:#F1E6CD;--bd:#E6DAC0;--bd2:#D9CAAA;--line:#E6DAC0;--em:#15493C;--em2:#1F5E4D;--emt:#15493C;--emtint:rgba(21,73,60,.09);--gold:#B98A2A;--golds:#EAD39A;--goldt:#7A5A10;--hdr:#123E33;--page:#FFF9EC;--qtx:#1E1A14;--ink:#23201A;--qink:#1E1A14;--ink2:#4B463C;--mute:#7B7466;--fld:#FBF7EE;--hls:#F3E4B8;--okfg:#15493C;--okbg:rgba(21,73,60,.12)}
+:root.dark{--bg:#0D1412;--card:#16201C;--soft:rgba(185,138,42,.16);--bd:#24322C;--bd2:#2C3D36;--line:#24322C;--emt:#7FD8B6;--emtint:rgba(127,216,182,.1);--golds:#E8CC85;--goldt:#EFD69A;--hdr:#0B1F19;--page:#121B17;--qtx:#ECE3CF;--ink:#E9E2D2;--qink:#ECE3CF;--ink2:#C9C2B3;--mute:#958E80;--fld:#101815;--hls:#29392E;--okfg:#7FD8B6}
+.top,.subbar,.mvbar{background:linear-gradient(160deg,var(--hdr),var(--em))!important}
+body.mv .mvbar{background:color-mix(in srgb,var(--hdr) 95%,transparent)!important}
+.brand h1,.hct b,.subbar b{font-family:Amiri,"Amiri Quran",serif;font-weight:700;letter-spacing:0}
+.brand h1{font-size:21px}.hct b{font-size:20px}.subbar b{font-size:19px}
+.tile b{font-size:15px;font-weight:700}.tile small{font-size:12.5px}
+.tile:nth-child(odd) i{background:rgba(21,73,60,.1);color:var(--em)}
+.tile:nth-child(even) i{background:rgba(185,138,42,.16);color:var(--goldt)}
+:root.dark .tile:nth-child(odd) i{background:rgba(127,216,182,.12);color:#7FD8B6}
+:root.dark .tile:nth-child(even) i{color:var(--golds)}
+.hcont{background:radial-gradient(120% 140% at 100% 0%,#1F5E4D 0%,var(--em) 55%,var(--hdr) 100%)}
+.mk{color:var(--goldt);cursor:pointer;padding:0 .08em;transition:background-color .2s}
+.mk:active{background:var(--hls)}
+:root.dark .mk{color:var(--golds)}
+.mushaf .ph{color:var(--emt)}
+.lines,.flow{color:var(--qtx)}
 /* recitation full screen: page edge to edge, slim dock with small buttons */
 body.focus{background:var(--page)}
 body.focus .wrap{max-width:none;padding:0 0 var(--dockh,56px);gap:0}
@@ -586,7 +604,7 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 let H=null,PL=[],JL=[],MK=new Map();
 const IN_CLAUDE=!!window.claude;
 const TC=document.querySelector('meta[name=theme-color]');
-function themeColor(){const B=document.body.classList;if(!TC)return;TC.content=(B.contains('mv')||B.contains('focus'))?(getComputedStyle(document.documentElement).getPropertyValue('--page').trim()||'#FFFBEF'):(document.documentElement.classList.contains('dark')?'#102E25':'#1B4D3E')}
+function themeColor(){const B=document.body.classList;if(!TC)return;TC.content=(B.contains('mv')||B.contains('focus'))?(getComputedStyle(document.documentElement).getPropertyValue('--page').trim()||'#FFFBEF'):(document.documentElement.classList.contains('dark')?'#0B1F19':'#123E33')}
 let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const x=wl;wl=null;x.release()}}catch{}}
 document.addEventListener('visibilitychange',()=>{const B=document.body.classList;if(document.visibilityState==='visible'&&(B.contains('mv')||B.contains('focus')))wake(true)});
 let Q=null,AY=[],SS=[],ids=[],W=[],st=[],er=[],hints=new Set(),known=new Set(),forgot=new Set(),rev=new Set(),fin='',par='',base='';
@@ -661,6 +679,7 @@ function build(){
     h+=`</div><div class="pf"><span class="src">متاحة بدون إنترنت ✓</span><span class="pn">${ar(page)}</span><span class="sp"></span></div>`}
   else{const A=AY[g0];h+=`<div class="flowwrap">${SH(A.s-1)}${A.a===1&&A.s!==1&&A.s!==9?BAS:''}<div class="flow">${words(w0,w1)}</div></div>`}
   $('frame').innerHTML=h;
+  $('frame').querySelectorAll('.mk').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();playFrom(+e.dataset.a)}));
   $('frame').querySelectorAll('.w').forEach(e=>{e.addEventListener('click',()=>wordClick(+e.dataset.i));e.addEventListener('pointerdown',ev=>lpStart(ev,+e.dataset.i))});
   syncNav();setMode(mode,true);fit();markBm();
 }
@@ -698,6 +717,10 @@ function setMv(on,fromBack,keep){const B=document.body.classList;if(on===B.conta
   if(!keep){try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
     else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
   scrollTo(0,0);if(on)setTimeout(()=>showBars(3000),80);requestAnimationFrame(fit);setTimeout(fit,350)}
+function playFrom(g){if(mode==='test'||lpDone){lpDone=false;return}const i=ids.indexOf(g);if(i<0)return;
+  if(IN_CLAUDE){toast('التلاوة الصوتية تعمل في النسخة المحمّلة على جهازك مع الإنترنت.','wn');return}
+  stopListening();const B=document.body.classList;if(!B.contains('mv')&&!B.contains('focus'))openMv();
+  aIdx=i;aRepN=1;brTry=0;playAyah();const A=AY[g];toast(`القراءة من ${Q[A.s-1][0]} الآية ${ar(A.a)}`)}
 function openMv(m){const want=m||(mode==='test'?'read':mode);if(mode!==want){setMode(want);build()}setMv(true)}
 const PT={pick:'السور والصفحات',test:'الحفظ والتسميع',set:'الإعدادات'};
 function showPage(p,fromPop){const B=document.body.classList;['home','pick','test','set'].forEach(x=>B.toggle('pg-'+x,x===p));
