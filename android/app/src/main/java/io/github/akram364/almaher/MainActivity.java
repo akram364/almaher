@@ -100,8 +100,21 @@ public class MainActivity extends Activity {
         configureWebView();
         installBridges();
 
+        removeOldRecitationModel();
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         if (web.getUrl() == null) web.loadUrl(HostPolicy.HOME_URL);
+    }
+
+    /** Version 1.0.5 could download a recitation model (about 57 MB); it is no longer used, so free the space. */
+    private void removeOldRecitationModel() {
+        final java.io.File dir = new java.io.File(getFilesDir(), "models");
+        if (!dir.exists()) return;
+        new Thread(() -> {
+            java.io.File[] files = dir.listFiles();
+            if (files != null) for (java.io.File f : files) f.delete();
+            dir.delete();
+        }, "cleanup").start();
     }
 
     /** Keep the splash screen up until the page shows (at most a few seconds). */
