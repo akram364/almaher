@@ -1,0 +1,7 @@
+almaher_work/
+data/
+runs/
+export/
+__pycache__/
+*.pyc
+.pytest_cache/

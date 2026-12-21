@@ -1,0 +1,7 @@
+# torch is preinstalled on Colab; elsewhere: pip install torch
+numpy
+soundfile
+onnx
+onnxruntime
+onnxscript
+pytest
