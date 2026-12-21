@@ -489,6 +489,14 @@ body.mv #frame .pf .pn,body.focus #frame .pf .pn{font-family:Hafs,serif;font-siz
 body.mv .ribbon,body.focus .ribbon{display:none}
 :root:not(.dark) body.mv .mk,:root:not(.dark) body.focus .mk{color:#3E6B43}
 /* opening pages (al-Fatiha, start of al-Baqarah): ornamented page, text inside the circle */
+#frame.qwait .lines,#frame.qwait .ph .qh{visibility:hidden}
+.lines.qg .w{white-space:nowrap}
+.lines.qg .mk{font-family:inherit;font-size:1em;color:#2F6E4B}
+:root.dark .lines.qg .mk{color:#9FD3B0}
+.qh{font-family:qcfB,Hafs,serif;font-weight:400!important}
+.sh .qh{font-size:1em!important;line-height:1}
+.ph .qh{font-size:1.25em;line-height:1}
+.bas.qb{font-family:qcf1,Hafs,serif}
 body.bigq #frame{height:auto!important;min-height:var(--ph);overflow:visible!important;padding-bottom:calc(var(--ph)*.1)!important}
 body.bigq #frame .lines{height:auto!important;text-align:justify;text-align-last:center;line-height:2.15}
 body.bigq #frame .lines .ln{display:inline;white-space:normal;min-height:0}
@@ -724,13 +732,27 @@ function ornament(even){if(ORN[+even])return ORN[+even];
   if(even)b=`<g transform="translate(1080 0) scale(-1 1)">${b}</g>`;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1678" preserveAspectRatio="none"><defs>${tile('a',1,T)}${tile('b',.62,'#CFEDE8')}</defs>${b}</svg>`;
   return ORN[+even]=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`}
-const SH=s=>`<div class="sh"><span>سُورَةُ ${esc(H.sn[s])}</span></div>`;
+/* King Fahd Complex Madinah mushaf page font (QCF4, 1441H). Glyph map: qcf.json (MIT data, quran-qcf4);
+   the fonts are loaded from the package's public CDN copy and kept by the service worker for offline use. */
+const QF='https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/';let QC=null,QG=null;const QFS={},QBAD=new Set();
+function qfont(n){if(QFS[n])return QFS[n];const f=new FontFace('qcf'+n,`url(${QF}${n==='B'?'QCF4_QBSML':'QCF4_Hafs_'+String(n).padStart(2,'0')+'_W'}.woff2)`,{display:'block'});
+  return QFS[n]=f.load().then(x=>{document.fonts.add(x);return true}).catch(()=>{delete QFS[n];return false})}
+const SH=s=>QG?`<div class="sh"><span class="qh" data-t="سُورَةُ ${esc(H.sn[s])}">${QC.S[s]}</span></div>`:`<div class="sh"><span>سُورَةُ ${esc(H.sn[s])}</span></div>`;
+const BASx=s=>QG&&QG.b[s+1]?`<div class="bas qb">${QG.b[s+1]}</div>`:BAS;
+function qReady(){const fr=$('frame'),G=QG;if(!G)return;const need=[G.f,'B'];if(Object.keys(G.b).length)need.push(1);
+  Promise.all(need.map(qfont)).then(ok=>{if(QG!==G)return;if(ok.every(Boolean)){fr.classList.remove('qwait');fit();requestAnimationFrame(fit);return}
+    QBAD.add(page);qText()})}
+function qText(){const fr=$('frame');QG=null;fr.classList.remove('qwait');const L=$('lines');if(L)L.classList.remove('qg');
+  fr.querySelectorAll('.lines .w').forEach(e=>{const k=+e.dataset.k,m=MK.get(k)||{};e.textContent=(m.b?m.b+' ':'')+H.w[k]+(m.a||'')});
+  fr.querySelectorAll('.lines .mk').forEach(e=>e.textContent='۝'+ar(AY[+e.dataset.a].a));
+  fr.querySelectorAll('.qh').forEach(e=>{e.classList.remove('qh');e.textContent=e.dataset.t});
+  fr.querySelectorAll('.bas.qb').forEach(e=>{e.classList.remove('qb');e.textContent='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ'});fit()}
 function words(x,y){let h='';
   for(let i=x;i<y;i++){const A=ayOfWord(i),m=MK.get(i)||{},idx=W.length;
     W.push({t:H.w[i],r:H.r[i]||H.w[i],g:A+1,k:i-H.as[A]});if(i===H.as[A]&&$('first').checked)hints.add(idx);
-    h+=`<span class="w" data-i="${idx}" data-a="${A+1}">${m.b?m.b+' ':''}${esc(H.w[i])}${m.a||''}</span>`;
+    h+=`<span class="w" data-i="${idx}" data-a="${A+1}" data-k="${i}">${QG?QG.g[i-QG.w0]:(m.b?m.b+' ':'')+esc(H.w[i])+(m.a||'')}</span>`;
     const last=A+1<H.as.length?H.as[A+1]-1:H.w.length-1;
-    if(i===last)h+=` <span class="mk" data-a="${A+1}">۝${ar(AY[A+1].a)}</span>`;
+    if(i===last)h+=` <span class="mk" data-a="${A+1}">${QG?QG.e[QG.ei++]||'':'۝'+ar(AY[A+1].a)}</span>`;
     h+=' '}
   return h}
 function flowHTML(w0,w1){const cuts=[w0,...H.ss.filter(v=>v>w0&&v<w1),w1];let h='';
@@ -743,15 +765,16 @@ function build(){
   ids=[];for(let g=ayOfWord(w0)+1;g<=ayOfWord(w1-1)+1;g++)ids.push(g);
   clearTimeout(advT);advT=0;if(keepStream){keepStream=false}else{$('vban').hidden=true;fin='';par='';base='';tOff=0}W=[];prevOk=new Set();hints=new Set();known=new Set();forgot=new Set();rev=new Set();$('typed').value='';aIdx=0;
   const g0=ids[0],gN=ids[ids.length-1],sNames=[...new Set(ids.map(g=>AY[g].s))].map(s=>'سورة '+Q[s-1][0]).join(' · ');
-  let h=`<div class="ph"><span>${esc(sNames)}</span><span>${nav==='page'?'صفحة '+ar(page):'الآيات '+ar(AY[g0].a)+'–'+ar(AY[gN].a)}</span><span>الجزء ${ar(juzOf(g0))}</span><span class="phm">الجُزۡءُ ${JZ[juzOf(g0)-1]}</span><span class="phm">سُورَةُ ${esc(H.sn[AY[g0].s-1])}</span></div>`;
+  QG=null;if(nav==='page'&&QC&&!QBAD.has(page)){const P=QC.p[page-1];QG={f:P[0],g:P[1].split(' '),e:P[2],ei:0,b:P[3],w0}}
+  let h=`<div class="ph"><span>${esc(sNames)}</span><span>${nav==='page'?'صفحة '+ar(page):'الآيات '+ar(AY[g0].a)+'–'+ar(AY[gN].a)}</span><span>الجزء ${ar(juzOf(g0))}</span>${QG?`<span class="phm"><span class="qh" data-t="الجُزۡءُ ${JZ[juzOf(g0)-1]}">${QC.J[juzOf(g0)-1]}</span></span><span class="phm"><span class="qh" data-t="سُورَةُ ${esc(H.sn[AY[g0].s-1])}">${QC.S[AY[g0].s-1]}</span></span>`:`<span class="phm">الجُزۡءُ ${JZ[juzOf(g0)-1]}</span><span class="phm">سُورَةُ ${esc(H.sn[AY[g0].s-1])}</span>`}</div>`;
   if(nav==='page'){
-    const L=H.ls,l0=lb(L,w0),l1=lb(L,w1);h+=`<div class="lines${page<=2?' ctr':''}" id="lines">`;
+    const L=QG&&QC.L[page]?[...H.ls.filter(v=>v<w0),...QC.L[page],...H.ls.filter(v=>v>=w1)]:H.ls,l0=lb(L,w0),l1=lb(L,w1);h+=`<div class="lines${page<=2?' ctr':''}${QG?' qg':''}" id="lines"${QG?` style="font-family:qcf${QG.f},Hafs,serif"`:''}>`;
     for(let li=l0;li<l1;li++){const x=L[li],y=Math.min(li+1<L.length?L[li+1]:H.w.length,w1);
-      const s=H.ss.indexOf(x);if(s>=0){h+=SH(s);if(s!==0&&s!==8)h+=BAS}
+      const s=H.ss.indexOf(x);if(s>=0){h+=SH(s);if(s!==0&&s!==8)h+=BASx(s)}
       h+=`<div class="ln">${words(x,y)}</div>`}
     h+=`</div><div class="pf"><span class="src">متاحة بدون إنترنت ✓</span><span class="pn">${ar(page)}</span><span class="sp"></span></div>`}
   else{const A=AY[g0];h+=`<div class="flowwrap">${SH(A.s-1)}${A.a===1&&A.s!==1&&A.s!==9?BAS:''}<div class="flow">${words(w0,w1)}</div></div>`}
-  $('frame').innerHTML=h;selA=0;$('apop').hidden=true;
+  $('frame').innerHTML=h;$('frame').classList.toggle('qwait',!!QG);selA=0;$('apop').hidden=true;if(QG)qReady();
   {const fr=$('frame'),op=nav==='page'&&page<=2;fr.classList.toggle('opn',op);fr.classList.toggle('pev',nav==='page'&&page%2===0);if(op)fr.style.setProperty('--orn',ornament(page%2===0))}
   $('frame').querySelectorAll('.mk').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();playFrom(+e.dataset.a)}));
   $('frame').querySelectorAll('.w').forEach(e=>{e.addEventListener('click',()=>wordClick(+e.dataset.i));e.addEventListener('pointerdown',ev=>lpStart(ev,+e.dataset.i))});
@@ -1082,7 +1105,8 @@ async function loadQ(){const r=await fetch('h.json');const tot=+r.headers.get('C
   for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('pct').textContent=ar(Math.min(99,Math.round(got/tot*100)))+'٪'}
   H=JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()));}
 (async()=>{
-  try{await loadQ()}catch(e){$('frame').innerHTML='<div class="empty">تعذّر تحميل نص المصحف. أعد فتح الصفحة.</div>';return}
+  const qcP=fetch('qcf.json').then(r=>r.ok?r.json():null).then(j=>{QC=j}).catch(()=>{});
+  try{await loadQ();await qcP}catch(e){$('frame').innerHTML='<div class="empty">تعذّر تحميل نص المصحف. أعد فتح الصفحة.</div>';return}
   const NA=H.as.length,NW=H.w.length;Q=H.sn.map((n,i)=>[n,H.sr[i]]);
   H.sa.forEach((f,i)=>{SS[i+1]=f+1;for(let k=0;k<H.sc[i];k++){const A=f+k;AY[A+1]={s:i+1,a:k+1,w0:H.as[A],w1:A+1<NA?H.as[A+1]:NW}}});
   for(let p=1;p<=604;p++)PL[p]=ayOfWord(H.ps[p-1])+1;PL[605]=NA+1;
