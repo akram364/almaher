@@ -762,7 +762,7 @@ function fit(){const B=document.body.classList,foc=B.contains('focus'),mv=B.cont
   if(foc)R.setProperty('--dockh',$('testDock').offsetHeight+'px');
   if(foc||mv){const ah=innerHeight-(foc?$('testDock').offsetHeight:0);let pw=document.documentElement.clientWidth||innerWidth,ph=pw/.6436;if(ph>ah*.98){ph=ah*.98;pw=ph*.6436}R.setProperty('--pw',pw.toFixed(1)+'px');R.setProperty('--ph',ph.toFixed(1)+'px')}
   const L=$('lines');if(!L||!L.clientWidth){bands();return}
-  L.style.removeProperty('--flh');L.style.fontSize='30px';L.classList.add('meas');let mx=1;const ws=[];L.querySelectorAll('.ln').forEach(x=>{const w=x.getBoundingClientRect().width;ws.push([x,w]);mx=Math.max(mx,w)});L.classList.remove('meas');
+  document.body.classList.remove('bigq');L.style.removeProperty('--flh');L.style.fontSize='30px';L.classList.add('meas');let mx=1;const ws=[];L.querySelectorAll('.ln').forEach(x=>{const w=x.getBoundingClientRect().width;ws.push([x,w]);mx=Math.max(mx,w)});L.classList.remove('meas');
   ws.forEach(([x,w])=>x.classList.toggle('short',w<mx*.62));
   let f=Math.min(30*L.clientWidth/mx*.985,(foc||mv)?999:32*qs);
   const big=(foc||mv)&&qs>1.001&&!$('frame').classList.contains('opn');document.body.classList.toggle('bigq',big);
