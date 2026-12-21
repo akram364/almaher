@@ -547,6 +547,21 @@ body.pg-set:not(.mv):not(.focus) #setCard::before,body.pg-pick:not(.mv):not(.foc
 body.pg-set:not(.mv):not(.focus) #setCard .shh,body.pg-pick:not(.mv):not(.focus) #navCard .shh{display:flex}
 body.pg-pick:not(.mv):not(.focus) :is(.mushaf,.cred,#testDock,#sess){display:none!important}
 body.pg-pick:not(.mv):not(.playing) #bar{display:none}
+
+.apop{flex-wrap:wrap;max-width:calc(100vw - 16px)}
+.aprow{flex-basis:100%;display:flex;align-items:center;gap:6px;padding-top:4px;font-size:13px;font-weight:700;color:#4B5A3A}
+.aprow[hidden]{display:none}
+.aprow button{width:38px;height:38px;font-size:15px;font-weight:800;font-family:inherit}
+:root.dark .aprow{color:#DCE6C8}
+.tfbg{display:block;z-index:70}.tfbg[hidden]{display:none}
+.tfs{position:fixed;left:0;right:0;bottom:0;z-index:71;margin:0 auto;max-width:640px;max-height:78vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:26px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px -12px rgba(0,0,0,.35);animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
+.tfs[hidden]{display:none}
+.tfs::before{content:"";position:absolute;top:9px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:9px;background:var(--bd2)}
+.tfs .shh{display:flex}
+.tfa{font-family:Hafs,"Amiri Quran",serif;font-size:22px;line-height:2;color:var(--qink);padding:10px 12px;border-radius:14px;background:var(--soft);margin-bottom:12px}
+.tfb{font-family:Amiri,"IBM Plex Sans Arabic",serif;font-size:18px;line-height:1.9;color:var(--ink)}
+.tfb.ld{color:var(--mute);font-size:15px}
+.tfsrc{margin-top:14px;font-size:11.5px;color:var(--mute)}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
@@ -703,7 +718,8 @@ body.pg-pick:not(.mv):not(.playing) #bar{display:none}
   <div class="mb"><div class="jg" id="memGrid"></div></div>
 </div></div>
 <div class="toasts" id="toasts"></div>
-<div class="apop" id="apop" hidden><button id="apPlay" aria-label="تشغيل من هذه الآية"><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button><button id="apBm" aria-label="ضع علامة عند هذه الآية"><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></div>
+<div class="apop" id="apop" hidden><button id="apPlay" aria-label="تشغيل من هذه الآية"><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button><button id="apBm" aria-label="ضع علامة عند هذه الآية"><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button><button id="apTf" aria-label="تفسير الآية"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg></button><button id="apRp" aria-label="تكرار الآية"><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg></button><div class="aprow" id="apRow" hidden><span>كم مرة؟</span><button data-r="1">١</button><button data-r="3">٣</button><button data-r="5">٥</button><button data-r="10">١٠</button><button data-r="0">∞</button></div></div>
+<div class="sheetbg tfbg" id="tfBg" hidden></div><section class="tfs" id="tfs" hidden role="dialog" aria-modal="true" aria-labelledby="tfT"><div class="shh"><b id="tfT">التفسير</b><button class="shx" id="tfX" aria-label="إغلاق">×</button></div><div class="tfa" id="tfA"></div><div class="tfb" id="tfB"></div><div class="tfsrc">التفسير الميسر · مجمع الملك فهد لطباعة المصحف الشريف</div></section>
 
 
 <script>
@@ -816,7 +832,7 @@ function build(){
   else{const A=AY[g0];h+=`<div class="flowwrap">${SH(A.s-1)}${A.a===1&&A.s!==1&&A.s!==9?BAS:''}<div class="flow">${words(w0,w1)}</div></div>`}
   $('frame').innerHTML=h;$('frame').classList.toggle('qwait',!!QG);selA=0;$('apop').hidden=true;if(QG)qReady();
   {const fr=$('frame'),op=nav==='page'&&page<=2;fr.classList.toggle('opn',op);fr.classList.toggle('pev',nav==='page'&&page%2===0);if(op)fr.style.setProperty('--orn',ornament(page%2===0))}
-  $('frame').querySelectorAll('.mk').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();playFrom(+e.dataset.a)}));
+  $('frame').querySelectorAll('.mk').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();if(mode==='test')return;showPopAt(+e.dataset.a,e)}));
   $('frame').querySelectorAll('.w').forEach(e=>{e.addEventListener('click',()=>wordClick(+e.dataset.i));e.addEventListener('pointerdown',ev=>lpStart(ev,+e.dataset.i))});
   syncNav();setMode(mode,true);fit();markBm();
 }
@@ -848,7 +864,8 @@ function bands(){const fr=$('frame');if(!fr)return;fr.querySelectorAll('.hlb').f
   fr.querySelectorAll('.ln').forEach(ln=>{const ws=ln.querySelectorAll(`.w[data-a="${g}"]`);if(!ws.length)return;let l=1e9,r=-1e9;ws.forEach(w=>{const q=w.getBoundingClientRect();l=Math.min(l,q.left);r=Math.max(r,q.right)});
     const lr=ln.getBoundingClientRect(),fs=parseFloat(getComputedStyle(ln).fontSize),h=Math.min(lr.height*.9,fs*1.6),d=document.createElement('i');d.className='hlb';
     d.style.cssText=`left:${(l-fb.left-fs*.15).toFixed(1)}px;width:${(r-l+fs*.3).toFixed(1)}px;top:${(lr.top-fb.top+(lr.height-h)/2).toFixed(1)}px;height:${h.toFixed(1)}px`;fr.appendChild(d)})}
-function showPop(i){const g=W[i]&&W[i].g;if(!g)return;selA=g;bands();const el=$('frame').querySelector(`.w[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),P=$('apop');P.hidden=false;
+function showPop(i){const g=W[i]&&W[i].g;if(!g)return;showPopAt(g,$('frame').querySelector(`.w[data-i="${i}"]`))}
+function showPopAt(g,el){if(!g||!el)return;selA=g;bands();$('apRow').hidden=true;const r=el.getBoundingClientRect(),P=$('apop');P.hidden=false;
   const pw=P.offsetWidth,pH=P.offsetHeight;let x=Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2)),y=r.bottom+10;if(y+pH>innerHeight-8)y=r.top-pH-10;P.style.left=x+'px';P.style.top=y+'px'}
 function hidePop(){if($('apop').hidden&&!selA)return;$('apop').hidden=true;selA=0;bands()}
 let fHist=false,subHist=false,ignorePop=false;
@@ -886,7 +903,20 @@ $('subBack').onclick=()=>showPage('home');
 $('sheetBg').onclick=()=>showPage('home');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>showPage('home'));
 $('apPlay').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)playFrom(g)};
 $('apBm').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)setBm(g)};
-document.addEventListener('click',e=>{if(!e.target.closest('#apop')&&!e.target.closest('#frame .w'))hidePop()},true);
+document.addEventListener('click',e=>{if(!e.target.closest('#apop')&&!e.target.closest('#frame .w')&&!e.target.closest('#frame .mk')&&!e.target.closest('#tfs'))hidePop()},true);
+/* tafsir (التفسير الميسر) for the chosen ayah, kept on the device after the first read */
+$('apTf').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)openTafsir(g)};
+$('apRp').onclick=e=>{e.stopPropagation();const R=$('apRow');R.hidden=!R.hidden;const P=$('apop'),r=P.getBoundingClientRect();if(r.bottom>innerHeight-8)P.style.top=Math.max(8,innerHeight-r.height-8)+'px'};
+$('apRow').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const g=selA,n=b.dataset.r;$('aRep').value=n;hidePop();if(g){playFrom(g);toast(n==='0'?'تكرار الآية بلا توقف':'تكرار الآية '+ar(n)+(n==='1'?' مرة':' مرات'))}});
+function closeTafsir(){$('tfs').hidden=true;$('tfBg').hidden=true}
+$('tfX').onclick=closeTafsir;$('tfBg').onclick=closeTafsir;
+async function openTafsir(g){const A=AY[g];$('tfT').textContent=`تفسير ${Q[A.s-1][0]} · الآية ${ar(A.a)}`;
+  $('tfA').textContent=H.w.slice(A.w0,A.w1).join(' ')+' ۝'+ar(A.a);const B=$('tfB');$('tfs').hidden=false;$('tfBg').hidden=false;$('tfs').scrollTop=0;
+  const k='rf_tf_'+g,c=LS.get(k,null);if(c){B.className='tfb';B.textContent=c;return}
+  B.className='tfb ld';B.textContent='جارٍ تحميل التفسير…';
+  try{const r=await fetch(`https://api.alquran.cloud/v1/ayah/${g}/ar.muyassar`);const j=await r.json();const t=j&&j.data&&j.data.text;if(!t)throw 0;
+    LS.set(k,t);if(!$('tfs').hidden&&$('tfT').textContent.includes(ar(A.a))){B.className='tfb';B.textContent=t}}
+  catch{B.className='tfb ld';B.textContent='ما كدرت أجيب التفسير. يحتاج إنترنت أول مرة تفتحه، وبعدها يبقى محفوظ بالجهاز.'}}
 $('hCont').onclick=()=>openMv('read');
 $('tListen').onclick=()=>{if(aPlaying){openMv();return}if(mode!=='read'){setMode('read');build()}$('aPlay').click()};
 $('tTest').onclick=()=>{if(mode!=='test'){setMode('test');build()}showPage('test')};
