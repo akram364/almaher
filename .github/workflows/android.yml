@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: [claude/project-thread-7mssyn]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '.github/workflows/android.yml', 'README.md']
   workflow_dispatch:
 
 permissions:
