@@ -523,7 +523,7 @@ body.mv #frame.opn.pev .lines .sh,body.focus #frame.opn.pev .lines .sh{left:calc
 #splash .spbox{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;animation:spIn .9s ease both}
 #splash .spmed{position:relative;width:min(86vw,380px);aspect-ratio:1;display:grid;place-items:center}
 #splash .sporn{position:absolute;inset:0;width:100%;height:100%;animation:spRot 60s linear infinite}
-#splash .sptitle{position:relative;margin:0;white-space:nowrap;font-family:Hafs,"Amiri Quran",Amiri,serif;font-weight:400;font-size:min(10.5vw,46px);line-height:1.5;color:#F1D48A;text-shadow:0 2px 0 rgba(0,0,0,.3),0 0 22px rgba(241,212,138,.25)}
+#splash .sptitle{position:relative;margin:0;white-space:nowrap;font-family:Hafs,"Amiri Quran",Amiri,serif;font-weight:400;font-size:min(9vw,40px);line-height:1.5;color:#F1D48A;text-shadow:0 2px 0 rgba(0,0,0,.3),0 0 22px rgba(241,212,138,.25)}
 #splash .sprule{display:flex;align-items:center;gap:10px;margin-top:18px;color:#D9B35A;font-size:12px}
 #splash .sprule i{display:block;width:70px;height:1px;background:linear-gradient(90deg,transparent,#D9B35A,transparent)}
 #splash .spdua{margin:12px 0 0;white-space:nowrap;font-family:Amiri,"Amiri Quran",serif;font-size:clamp(19px,5.4vw,26px);color:#F4E3B2}
@@ -907,7 +907,7 @@ $('apBm').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)setBm(g)};
 document.addEventListener('click',e=>{if(!e.target.closest('#apop')&&!e.target.closest('#frame .w')&&!e.target.closest('#frame .mk')&&!e.target.closest('#tfs'))hidePop()},true);
 /* tafsir (التفسير الميسر) for the chosen ayah, kept on the device after the first read */
 $('apTf').onclick=e=>{e.stopPropagation();const g=selA;hidePop();if(g)openTafsir(g)};
-$('apRp').onclick=e=>{e.stopPropagation();const R=$('apRow');R.hidden=!R.hidden;const P=$('apop'),r=P.getBoundingClientRect();if(r.bottom>innerHeight-8)P.style.top=Math.max(8,innerHeight-r.height-8)+'px'};
+$('apRp').onclick=e=>{e.stopPropagation();const R=$('apRow');R.hidden=!R.hidden;const P=$('apop'),r=P.getBoundingClientRect();if(r.bottom>innerHeight-8)P.style.top=Math.max(8,innerHeight-r.height-8)+'px';if(r.right>innerWidth-8||r.left<8)P.style.left=Math.max(8,innerWidth-r.width-8)+'px'};
 $('apRow').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();const g=selA,n=b.dataset.r;$('aRep').value=n;hidePop();if(g){playFrom(g);toast(n==='0'?'تكرار الآية بلا توقف':'تكرار الآية '+ar(n)+(n==='1'?' مرة':' مرات'))}});
 function closeTafsir(){$('tfs').hidden=true;$('tfBg').hidden=true}
 $('tfX').onclick=closeTafsir;$('tfBg').onclick=closeTafsir;
@@ -931,7 +931,7 @@ addEventListener('appinstalled',()=>{instEv=null;$('hInst').hidden=true});
 $('hInst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch{}instEv=null;$('hInst').hidden=true};
 function turn(d){if(nav!=='page')return;const np=page+d;if(np<1||np>604)return;const was=aPlaying;page=np;build();
   const fr=$('frame');fr.classList.remove('turn-n','turn-p');void fr.offsetWidth;fr.classList.add(d>0?'turn-n':'turn-p');if(was){aRepN=1;playAyah()}}
-document.addEventListener('click',e=>{const B=document.body.classList;if(!B.contains('mv'))return;
+document.addEventListener('click',e=>{const B=document.body.classList;if(!B.contains('mv')||e.target.closest('#tfs,#tfBg,#apop'))return;
   if(e.target.closest('#mvTop,#bar'))return showBars();
   if(!e.target.closest('.mushaf'))return;
   const y=e.clientY,h=innerHeight;
