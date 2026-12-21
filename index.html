@@ -362,6 +362,7 @@ body:not(.pg-home):not(.mv):not(.focus) .subbar{display:flex;position:sticky;top
 .subbar b{font-size:16px;font-weight:800}
 body:not(.pg-home) .top{display:none}
 body:not(.pg-home) #home,body:not(.pg-set) #setCard{display:none!important}
+body.mv :is(#home,#setCard),body.focus :is(#home,#setCard),body:not(.pg-test) .fab{display:none!important}
 body.pg-home:not(.mv):not(.focus) :is(#navCard,#testDock,#sess,.mushaf,.cred),body.pg-set:not(.mv):not(.focus) :is(#navCard,#testDock,#sess,.mushaf,.cred){display:none!important}
 body.pg-home:not(.mv):not(.playing) #bar,body.pg-set:not(.mv) #bar,body.pg-test:not(.mv) #bar{display:none}
 body.pg-pick #testDock,body.pg-pick #sess,body.pg-pick #navCard .seg.modes{display:none!important}
