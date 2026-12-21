@@ -81,14 +81,16 @@ jobs:
         run: |
           CLI=whisper-cli; [ -x build/bin/whisper-cli ] || CLI=main
           : > test.txt
-          for a in 001002 112001; do
-            curl -sfL -o "$a.mp3" "https://everyayah.com/data/Alafasy_128kbps/$a.mp3"
+          # 1:2 and 112:1 recited by Mishary Alafasy (global ayah numbers 2 and 6222)
+          for a in 2 6222; do
+            curl -sSfL -o "$a.mp3" "https://cdn.islamic.network/quran/audio/128/ar.alafasy/$a.mp3"
             ffmpeg -loglevel error -y -i "$a.mp3" -ar 16000 -ac 1 -c:a pcm_s16le "$a.wav"
             for m in quran-base-q5_1.bin quran-base-q8_0.bin; do
               t0=$(date +%s.%N)
-              txt=$(./build/bin/$CLI -m "$m" -f "$a.wav" -l ar -nt -np -t 4 2>/dev/null | tr -s ' \n' ' ')
+              txt=$(./build/bin/$CLI -m "$m" -f "$a.wav" -l ar -nt -np -t 4 2>err.txt | tr -s ' \n' ' ') || true
               t1=$(date +%s.%N)
-              printf '%s %s (%.1fs): %s\n' "$a" "$m" "$(echo "$t1 - $t0" | bc)" "$txt" | tee -a test.txt
+              [ -n "$txt" ] || txt="(no text) $(tail -3 err.txt | tr '\n' ' ')"
+              printf 'ayah %s %s (%.1fs): %s\n' "$a" "$m" "$(echo "$t1 - $t0" | bc)" "$txt" | tee -a test.txt
             done
           done
 
